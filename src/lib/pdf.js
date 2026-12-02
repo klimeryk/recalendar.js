@@ -1,10 +1,10 @@
-// Copied from react-pdf/blob/87abdd00e62287dccf89c8d260b18dc758482b31/packages/renderer/src/index.js
+// Copied from react-pdf/blob/@react-pdf/renderer@4.9.2/packages/renderer/src/index.js
 
 import FontStore from '@react-pdf/font';
 import layoutDocument from '@react-pdf/layout';
-import PDFDocument from '@react-pdf/pdfkit';
 import renderPDF from '@react-pdf/render';
 import { createRenderer } from '@react-pdf/renderer';
+import PDFDocument from 'pdfkit';
 
 const fontStore = new FontStore();
 
