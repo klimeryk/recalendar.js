@@ -80,7 +80,7 @@ class Itinerary extends React.PureComponent {
 
   renderLines(count, prefix, index) {
     if (!prefix) {
-      return count > 0 && this.renderBlankLines(count, index);
+      return count > 0 && this.renderBlankLines(Math.ceil(count), index);
     }
 
     const lines = [];

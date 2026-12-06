@@ -35,9 +35,6 @@ class MiniCalendar extends React.Component {
     currentWeek: {
       backgroundColor: '#CCC',
     },
-    currentWeekDay: {
-      border: '1 solid #CCC',
-    },
     day: {
       flexGrow: 1,
       flexShrink: 1,
@@ -46,8 +43,7 @@ class MiniCalendar extends React.Component {
       color: 'black',
       fontWeight: 'normal',
       textAlign: 'center',
-      padding: '1',
-      border: '1 solid white',
+      padding: 2,
     },
     header: {
       flexDirection: 'row',
@@ -81,13 +77,17 @@ class MiniCalendar extends React.Component {
     },
     currentDay: {
       backgroundColor: '#CCC',
-      border: '1 solid #CCC',
     },
     weekendDay: {
       fontWeight: 1000,
     },
     eventDay: {
+      padding: 1,
       border: '1px solid #555',
+    },
+    unlinkedEventDay: {
+      paddingTop: 2,
+      paddingBottom: 0,
     },
     otherMonthDay: {
       color: '#999',
@@ -98,7 +98,7 @@ class MiniCalendar extends React.Component {
     },
     weekNumber: {
       color: '#999',
-      border: 'none',
+      padding: 1,
       borderRight: '1 solid black',
       fontSize: 10,
       justifyContent: 'center',
@@ -106,14 +106,14 @@ class MiniCalendar extends React.Component {
     },
     weekRetrospective: {
       color: '#999',
-      border: 'none',
+      padding: 1,
       borderLeft: '1 solid black',
       paddingTop: 2,
     },
     weekdayName: {
       fontWeight: 'bold',
       color: 'black',
-      border: 'none',
+      padding: 1,
       borderBottom: '1 solid black',
       fontSize: 9,
     },
@@ -204,10 +204,6 @@ class MiniCalendar extends React.Component {
         dayStyles.push(this.styles.currentDay);
       }
 
-      if (this.props.highlightMode === HIGHLIGHT_WEEK && weekNumber === getWeekNumber(this.props.date)) {
-        dayStyles.push(this.styles.currentWeekDay);
-      }
-
       if (weekendDays.includes(currentDay.day())) {
         dayStyles.push(this.styles.weekendDay);
       }
@@ -220,11 +216,15 @@ class MiniCalendar extends React.Component {
         dayStyles.push(this.styles.noPageDay);
       }
 
+      const dayLink = dayPageLink(currentDay, config);
       const specialDateKey = currentDay.format(SPECIAL_DATES_DATE_FORMAT);
       const specialDatesToday = config.specialDates.filter(findByDate(specialDateKey));
       if (specialDatesToday.length > 0) {
         if (specialDatesToday.some(isEvent)) {
           dayStyles.push(this.styles.eventDay);
+          if (!dayLink) {
+            dayStyles.push(this.styles.unlinkedEventDay);
+          }
         }
 
         if (specialDatesToday.some(isHoliday)) {
@@ -232,7 +232,6 @@ class MiniCalendar extends React.Component {
         }
       }
 
-      const dayLink = dayPageLink(currentDay, config);
       if (dayLink) {
         days.push(
           <Link key={i} src={'#' + dayLink} style={dayStyles}>
