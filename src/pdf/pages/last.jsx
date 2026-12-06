@@ -34,7 +34,7 @@ class LastPage extends React.Component {
   render() {
     const { config, t } = this.props;
     return (
-      <Page size={getPageSizeInPoints(config)}>
+      <Page size={getPageSizeInPoints(config)} wrap={false}>
         <View style={this.styles.page}>
           <View style={this.styles.center}>
             <Text style={this.styles.title}>

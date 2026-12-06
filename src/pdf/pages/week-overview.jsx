@@ -140,7 +140,7 @@ class WeekOverviewPage extends React.Component {
   render() {
     const { t, date, config } = this.props;
     return (
-      <Page id={weekOverviewLink(date, config)} size={getPageSizeInPoints(config)}>
+      <Page id={weekOverviewLink(date, config)} size={getPageSizeInPoints(config)} wrap={false}>
         <View style={this.styles.page}>
           <Header
             isLeftHanded={config.isLeftHanded}

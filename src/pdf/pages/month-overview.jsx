@@ -220,7 +220,7 @@ class MonthOverviewPage extends React.Component {
     const itemsByPage = splitItemsByPages(config.monthItinerary);
     return (
       <>
-        <Page id={monthOverviewLink(date, config)} size={getPageSizeInPoints(config)}>
+        <Page id={monthOverviewLink(date, config)} size={getPageSizeInPoints(config)} wrap={false}>
           <View style={this.styles.page}>
             <View style={this.styles.header}>
               <View style={this.styles.meta}>
@@ -236,7 +236,7 @@ class MonthOverviewPage extends React.Component {
         </Page>
         {itemsByPage.slice(1).map((items, index) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: static pagination, never reordered
-          <Page key={index} size={getPageSizeInPoints(config)}>
+          <Page key={index} size={getPageSizeInPoints(config)} wrap={false}>
             <View style={this.styles.page}>
               <Itinerary date={date} items={items} config={config} />
             </View>

@@ -17,7 +17,7 @@ class DayPage extends React.Component {
   styles = StyleSheet.create(Object.assign({}, { content, page: pageStyle(this.props.config) }));
 
   renderExtraItems = (items, index) => (
-    <Page key={index} size={getPageSizeInPoints(this.props.config)}>
+    <Page key={index} size={getPageSizeInPoints(this.props.config)} wrap={false}>
       <View style={this.styles.page}>
         <Itinerary date={this.props.date} items={items} config={this.props.config} />
       </View>
@@ -36,7 +36,7 @@ class DayPage extends React.Component {
     const specialItems = this.props.config.specialDates.filter(findByDate(specialDateKey));
     return (
       <>
-        <Page id={dayPageLink(date, config)} size={getPageSizeInPoints(config)}>
+        <Page id={dayPageLink(date, config)} size={getPageSizeInPoints(config)} wrap={false}>
           <View style={this.styles.page}>
             <Header
               isLeftHanded={config.isLeftHanded}
