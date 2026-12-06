@@ -8,6 +8,18 @@ import PDFDocument from 'pdfkit';
 
 const fontStore = new FontStore();
 
+class BlobPDFDocument extends PDFDocument {
+  push(chunk) {
+    this.chunks ??= [];
+    if (chunk === null) {
+      this.blob = new Blob(this.chunks, { type: 'application/pdf' });
+    } else {
+      this.chunks.push(chunk);
+    }
+    return true;
+  }
+}
+
 // We must keep a single renderer instance, otherwise React will complain
 let renderer;
 
@@ -35,11 +47,11 @@ const pdf = (initialValue, { attachments = [] }) => {
     updateContainer(initialValue);
   }
 
-  const render = async (compress = true) => {
+  const render = async (compress = true, PDFDocumentClass = PDFDocument) => {
     const props = container.document.props || {};
     const { pdfVersion, language, pageLayout, pageMode } = props;
 
-    const ctx = new PDFDocument({
+    const ctx = new PDFDocumentClass({
       compress,
       pdfVersion,
       lang: language,
@@ -65,24 +77,9 @@ const pdf = (initialValue, { attachments = [] }) => {
   };
 
   const toBlob = async () => {
-    const chunks = [];
-    const instance = await render();
-
-    return new Promise((resolve, reject) => {
-      instance.on('data', (chunk) => {
-        chunks.push(chunk instanceof Uint8Array ? chunk : new Uint8Array(chunk));
-      });
-
-      instance.on('end', () => {
-        try {
-          const blob = new Blob(chunks, { type: 'application/pdf' });
-          callOnRender({ blob });
-          resolve(blob);
-        } catch (error) {
-          reject(error);
-        }
-      });
-    });
+    const { blob } = await render(true, BlobPDFDocument);
+    callOnRender({ blob });
+    return blob;
   };
 
   const toBuffer = async () => {
