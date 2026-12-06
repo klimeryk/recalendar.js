@@ -73,18 +73,32 @@ class Itinerary extends React.PureComponent {
         <LineRule stroke={this.stroke} />
         <PrefixIcon prefix={prefix} size={this.prefixSize} color={PREFIX_COLOR} style={this.styles.prefix} />
         {indent.length > 0 && <Text style={this.styles.indent}>{indent}</Text>}
-        <Text style={this.styles.text}>{content}</Text>
+        {content.length > 0 && <Text style={this.styles.text}>{content}</Text>}
       </View>
     );
   }
 
   renderLines(count, prefix, index) {
+    if (!prefix) {
+      return count > 0 && this.renderBlankLines(count, index);
+    }
+
     const lines = [];
     for (let i = 0; i < count; i++) {
       lines.push(this.renderLine('', prefix, `${index}-${i}`));
     }
 
     return lines;
+  }
+
+  renderBlankLines(count, key) {
+    const { lineHeightPixels } = this.props.config;
+    const height = count * lineHeightPixels;
+    return (
+      <View key={key} style={{ height, minHeight: height }}>
+        <LineRule stroke={this.stroke} count={count} pitch={lineHeightPixels} />
+      </View>
+    );
   }
 
   render() {

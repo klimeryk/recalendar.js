@@ -15,8 +15,17 @@ class LineRule extends React.PureComponent {
     }
   };
 
+  forEachRow(callback) {
+    const { count, pitch } = this.props;
+    for (let i = 0; i < count; i++) {
+      callback(i * pitch);
+    }
+  }
+
   paintRule(painter, availableWidth, rule) {
-    painter.lineWidth(rule.width).moveTo(0, rule.y).lineTo(availableWidth, rule.y).stroke();
+    painter.lineWidth(rule.width);
+    this.forEachRow((rowTop) => painter.moveTo(0, rowTop + rule.y).lineTo(availableWidth, rowTop + rule.y));
+    painter.stroke();
   }
 
   paintMarks(painter, availableWidth, marks) {
@@ -30,14 +39,13 @@ class LineRule extends React.PureComponent {
     painter
       .lineWidth(width)
       .lineCap(linecap || 'butt')
-      .dash(dash)
-      .moveTo(offset, y)
-      .lineTo(end, y)
-      .stroke();
+      .dash(dash);
+    this.forEachRow((rowTop) => painter.moveTo(offset, rowTop + y).lineTo(end, rowTop + y));
+    painter.stroke();
   }
 
   render() {
-    const { stroke } = this.props;
+    const { count, pitch, stroke } = this.props;
     if (!stroke) {
       return null;
     }
@@ -49,7 +57,7 @@ class LineRule extends React.PureComponent {
           left: 0,
           right: 0,
           bottom: 0,
-          height: stroke.height,
+          height: stroke.height + (count - 1) * pitch,
         }}
         paint={this.paint}
       />
@@ -57,7 +65,14 @@ class LineRule extends React.PureComponent {
   }
 }
 
+LineRule.defaultProps = {
+  count: 1,
+  pitch: 0,
+};
+
 LineRule.propTypes = {
+  count: PropTypes.number,
+  pitch: PropTypes.number,
   stroke: PropTypes.object,
 };
 
