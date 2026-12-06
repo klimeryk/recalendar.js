@@ -9,7 +9,7 @@ import { utf8ToBase64 } from '~/lib/base64';
 import { encryptPdf } from '~/lib/encryption';
 import { Font, pdf } from '~/lib/pdf';
 import PdfConfig, { CONFIG_CURRENT_VERSION, CONFIG_FILE, hydrateFromObject } from '~/pdf/config';
-import { getCJKFontDefinition, getFontDefinition } from '~/pdf/lib/fonts';
+import { AVAILABLE_FONTS, getCJKFontDefinition, getFontDefinition } from '~/pdf/lib/fonts';
 import RecalendarPdf from '~/pdf/recalendar';
 import '~/config/dayjs';
 
@@ -35,6 +35,14 @@ function hyphenationCallback(word) {
   return [word];
 }
 
+Font.registerHyphenationCallback(hyphenationCallback);
+AVAILABLE_FONTS.forEach((font) => Font.register(getFontDefinition(font)));
+Font.register(getCJKFontDefinition());
+Font.registerEmojiSource({
+  format: 'png',
+  url: 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/72x72/',
+});
+
 self.onmessage = ({ data }) => {
   const config = new PdfConfig(hydrateFromObject(data));
 
@@ -45,16 +53,8 @@ self.onmessage = ({ data }) => {
   changeLanguage(language);
   handleLanguageChange(language, firstDayOfWeek);
 
-  Font.registerHyphenationCallback(hyphenationCallback);
-  Font.register(getFontDefinition(config.fontFamily));
-  Font.register(getCJKFontDefinition());
-  Font.registerEmojiSource({
-    format: 'png',
-    url: 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/72x72/',
-  });
-
   const document = React.createElement(RecalendarPdf, { config }, null);
-  pdf(document, {
+  const instance = pdf(document, {
     attachments: [
       {
         src: encodeConfig(hydrateFromObject(data)),
@@ -65,9 +65,9 @@ self.onmessage = ({ data }) => {
         },
       },
     ],
-  })
-    .toBlob()
-    .then(async (blob) => {
-      self.postMessage({ blob: userPassword ? await encryptPdf(blob, userPassword) : blob });
-    });
+  });
+  instance.toBlob().then(async (blob) => {
+    instance.updateContainer(null);
+    self.postMessage({ blob: userPassword ? await encryptPdf(blob, userPassword) : blob });
+  });
 };
