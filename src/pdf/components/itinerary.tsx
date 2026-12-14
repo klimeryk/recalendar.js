@@ -25,7 +25,7 @@ function applyDateTemplates(text: string, date: Dayjs) {
 
 const LEADING_SPACES_REGEX = /^ +/;
 
-function splitLeadingSpaces(text: string) {
+function splitLeadingSpaces(text: string): [string, string] {
   const [indent] = text.match(LEADING_SPACES_REGEX) || [''];
   return [indent, text.slice(indent.length)];
 }

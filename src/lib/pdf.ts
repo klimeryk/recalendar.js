@@ -63,7 +63,7 @@ const pdf = (initialValue: ReactElement | null, { attachments = [] }: { attachme
   const onChange = () => {
     const listeners = events.change?.slice() || [];
     for (let i = 0; i < listeners.length; i += 1) {
-      listeners[i]();
+      listeners[i]?.();
     }
   };
 

@@ -17,9 +17,9 @@ export function i18nConfiguration(namespaces: string[]): InitOptions {
 }
 
 export function getFullySupportedLocales() {
-  const locales = Object.keys(import.meta.glob('../locales/**/app.json', { eager: true })).map(
-    (file) => file.match(/locales\/(.+)\/app\.json$/)![1],
-  );
+  const locales = Object.keys(import.meta.glob('../locales/**/app.json', { eager: true }))
+    .map((file) => file.match(/locales\/(.+)\/app\.json$/)?.[1])
+    .filter((locale) => locale !== undefined);
 
   const uniqueLocales = [...new Set(locales)];
 
@@ -43,7 +43,7 @@ const DAYJS_LOCALES = import.meta.glob<{ default: ILocale }>('../../node_modules
 export function handleLanguageChange(newLanguage: string, firstDayOfWeek = 1) {
   // Hacky workaround until https://github.com/vitejs/vite/issues/14102 is fixed
   const localeData = DAYJS_LOCALES[`../../node_modules/dayjs/esm/locale/${newLanguage}.js`];
-  dayjs.locale(newLanguage, localeData.default, false);
+  dayjs.locale(newLanguage, localeData?.default, false);
   dayjs.locale(newLanguage);
   dayjs.updateLocale(newLanguage, {
     weekStart: firstDayOfWeek,

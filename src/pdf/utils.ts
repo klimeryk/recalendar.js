@@ -8,18 +8,17 @@ interface CalendarRange {
 }
 
 export function splitItemsByPages(items: ItineraryItem[]) {
-  const pages: ItineraryItem[][] = [[]];
-  let currentPage = 0;
+  let currentPage: ItineraryItem[] = [];
+  const pages: [ItineraryItem[], ...ItineraryItem[][]] = [currentPage];
 
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i];
+  for (const item of items) {
     if (item.type === ITINERARY_NEW_PAGE) {
-      currentPage++;
-      pages[currentPage] = [];
+      currentPage = [];
+      pages.push(currentPage);
       continue;
     }
 
-    pages[currentPage].push(item);
+    currentPage.push(item);
   }
 
   return pages;

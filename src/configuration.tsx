@@ -153,6 +153,9 @@ class Configuration extends React.PureComponent<ConfigurationProps, Configuratio
   copyDayItinerary(sourceIndex: number) {
     this.setState((prev) => {
       const source = prev.dayItineraries[sourceIndex];
+      if (!source) {
+        return null;
+      }
       return {
         dayItineraries: prev.dayItineraries.map((day, index) =>
           index === sourceIndex ? day : { ...day, isEnabled: source.isEnabled, items: cloneItems(source.items) },

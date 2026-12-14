@@ -9,11 +9,12 @@ export function addItem<T extends Identified>(items: T[], item: WithOptionalId<T
 
 export function updateItem<T extends Identified>(items: T[], id: string, changes: Partial<Omit<T, 'id'>>): T[] {
   const index = items.findIndex(byId(id));
-  if (index === -1) {
+  const item = items[index];
+  if (!item) {
     return items;
   }
 
-  return items.with(index, { ...items[index], ...changes });
+  return items.with(index, { ...item, ...changes });
 }
 
 export function removeItem<T extends Identified>(items: T[], id: string): T[] {

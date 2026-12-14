@@ -64,10 +64,10 @@ function convertFromVersion2(config: LegacyConfig) {
   const oldDateKeyFormat = 'DD-MM';
   const oldSpecialDates = (config.specialDates || {}) as Record<string, string[]>;
   const newSpecialDates: WithOptionalId<SpecialDate>[] = [];
-  Object.keys(oldSpecialDates).forEach((dateKey) => {
+  Object.entries(oldSpecialDates).forEach(([dateKey, specialDates]) => {
     const newDateKey = dayjs(dateKey, oldDateKeyFormat).format(SPECIAL_DATES_DATE_FORMAT);
     newSpecialDates.push(
-      ...oldSpecialDates[dateKey].map(
+      ...specialDates.map(
         (specialDate): WithOptionalId<SpecialDate> => ({
           date: newDateKey,
           value: specialDate,

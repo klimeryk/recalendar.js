@@ -88,7 +88,7 @@ class WeekOverviewPage extends React.Component<WeekOverviewPageProps> {
 
   renderDay(day: Dayjs) {
     const { config } = this.props;
-    const { isEnabled } = config.dayItineraries[day.weekday()];
+    const isEnabled = config.dayItineraries[day.weekday()]?.isEnabled;
     const specialDateKey = day.format(SPECIAL_DATES_DATE_FORMAT);
     const specialItems = config.specialDates.filter(findByDate(specialDateKey));
     const dayContent = (

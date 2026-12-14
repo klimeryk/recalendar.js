@@ -17,16 +17,21 @@ interface DayItinerariesProps extends WithTranslation, Pick<ConfigFields, 'dayIt
 class DayItineraries extends React.PureComponent<DayItinerariesProps> {
   renderDayItinerary = ({ full: dayOfWeek }: Weekday, index: number) => {
     const { dayItineraries, handlers } = this.props;
-    const { onCopy, onToggle, ...listHandlers } = handlers[index];
+    const day = dayItineraries[index];
+    const dayHandlers = handlers[index];
+    if (!day || !dayHandlers) {
+      return null;
+    }
+    const { onCopy, onToggle, ...listHandlers } = dayHandlers;
     return (
       <ToggleAccordionItem
         key={dayOfWeek}
         id={DAY_ITINERARY_ID_PREFIX + index}
         title={dayOfWeek}
         onToggle={onToggle}
-        toggledOn={dayItineraries[index].isEnabled}
+        toggledOn={day.isEnabled}
       >
-        <Itinerary itinerary={dayItineraries[index].items} onCopy={onCopy} {...listHandlers} />
+        <Itinerary itinerary={day.items} onCopy={onCopy} {...listHandlers} />
       </ToggleAccordionItem>
     );
   };

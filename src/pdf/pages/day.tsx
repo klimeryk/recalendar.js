@@ -25,11 +25,11 @@ class DayPage extends React.Component<PdfPageProps> {
 
   render() {
     const { date, config } = this.props;
-    const { items, isEnabled } = config.dayItineraries[date.weekday()];
-    if (!isEnabled) {
+    const dayItinerary = config.dayItineraries[date.weekday()];
+    if (!dayItinerary?.isEnabled) {
       return null;
     }
-    const itemsByPage = splitItemsByPages(items);
+    const itemsByPage = splitItemsByPages(dayItinerary.items);
 
     const specialDateKey = this.props.date.format(SPECIAL_DATES_DATE_FORMAT);
     const specialItems = this.props.config.specialDates.filter(findByDate(specialDateKey));

@@ -29,9 +29,9 @@ function buildWeekdays(firstDayOfWeek: number): Weekday[] {
   const weekdaysReordered = [...weekdays.slice(firstDayOfWeek), ...weekdays.slice(0, firstDayOfWeek)];
 
   return weekdaysReordered.map((indexOfDay) => ({
-    full: weekdaysFull[indexOfDay],
-    short: weekdaysShort[indexOfDay],
-    min: weekdaysMin[indexOfDay],
+    full: weekdaysFull[indexOfDay] ?? '',
+    short: weekdaysShort[indexOfDay] ?? '',
+    min: weekdaysMin[indexOfDay] ?? '',
     index: indexOfDay,
   }));
 }

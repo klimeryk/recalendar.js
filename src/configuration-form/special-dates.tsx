@@ -234,10 +234,9 @@ class SpecialDates extends React.PureComponent<SpecialDatesProps, SpecialDatesSt
 
   getGroupedItems() {
     return this.props.items.reduce<Record<string, SpecialDate[]>>((itemsSoFar, item) => {
-      if (!itemsSoFar[item.date]) {
-        itemsSoFar[item.date] = [];
-      }
-      itemsSoFar[item.date].push(item);
+      const { date } = item;
+      itemsSoFar[date] ??= [];
+      itemsSoFar[date].push(item);
       return itemsSoFar;
     }, {});
   }
@@ -245,7 +244,7 @@ class SpecialDates extends React.PureComponent<SpecialDatesProps, SpecialDatesSt
   renderItem(groupedItems: Record<string, SpecialDate[]>) {
     const ItemGroup = (key: string) => {
       const { t } = this.props;
-      const items = groupedItems[key];
+      const items = groupedItems[key] ?? [];
       const date = dayjs(key, DATE_FORMAT);
       return (
         <ListGroup.Item key={key}>
