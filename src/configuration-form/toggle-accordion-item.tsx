@@ -6,7 +6,7 @@ import { type WithTranslation, withTranslation } from 'react-i18next';
 
 import type { ToggleHandler } from './types';
 
-interface ToggleAccordionItemProps extends WithTranslation {
+export interface ToggleAccordionItemProps extends WithTranslation {
   children: React.ReactNode;
   id: string;
   onToggle: ToggleHandler;
@@ -35,7 +35,7 @@ function ToggleAccordionItem({ children, id, onToggle, t, title, toggledOn }: To
             type="checkbox"
             variant={toggledOn ? 'outline-success' : 'outline-secondary'}
             checked={toggledOn}
-            onChange={onToggle}
+            onChange={(event) => onToggle(event.currentTarget.checked)}
           >
             {label}
           </ToggleButton>

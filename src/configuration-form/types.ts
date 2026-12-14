@@ -1,30 +1,23 @@
 import type { UniqueIdentifier } from '@dnd-kit/core';
 import type React from 'react';
 
+import type { Identified, WithOptionalId } from '~/lib/id-utils';
+import type { ItineraryItem } from '~/lib/itinerary-utils';
+
 export type FieldElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 export type FieldChangeHandler = React.ChangeEventHandler<FieldElement>;
 
-export type DatasetEventHandler = (event: React.SyntheticEvent<HTMLElement>) => void;
+export type ToggleHandler = (checked: boolean) => void;
 
-export type ValueEventHandler = (event: React.SyntheticEvent<HTMLElement & { value: string }>) => void;
-
-export type ToggleHandler = React.ChangeEventHandler<HTMLInputElement>;
-
-export interface ListDragEnd {
-  field: string;
-  oldId: UniqueIdentifier;
-  newId: UniqueIdentifier;
+export interface ListHandlers<T extends Identified> {
+  onAdd: (item: WithOptionalId<T>) => void;
+  onChange: (id: string, changes: Partial<Omit<T, 'id'>>) => void;
+  onMove: (oldId: UniqueIdentifier, newId: UniqueIdentifier) => void;
+  onRemove: (id: string) => void;
 }
 
-export interface ListHandlers {
-  onAdd: DatasetEventHandler;
-  onChange: ValueEventHandler;
-  onDragEnd: (change: ListDragEnd) => void;
-  onRemove: DatasetEventHandler;
-}
-
-export interface DayItineraryHandlers extends ListHandlers {
-  onCopy: DatasetEventHandler;
+export interface DayItineraryHandlers extends ListHandlers<ItineraryItem> {
+  onCopy: () => void;
   onToggle: ToggleHandler;
 }

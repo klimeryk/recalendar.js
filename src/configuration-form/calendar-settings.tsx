@@ -6,13 +6,13 @@ import { type WithTranslation, withTranslation } from 'react-i18next';
 
 import { getWeekdays } from '~/lib/date';
 import type { ConfigFields } from '~/pdf/config';
-import type { FieldChangeHandler, ToggleHandler } from './types';
+import type { FieldChangeHandler } from './types';
 
 interface CalendarSettingsProps
   extends WithTranslation,
     Pick<ConfigFields, 'year' | 'month' | 'firstDayOfWeek' | 'monthCount' | 'weekendDays'> {
   onChange: FieldChangeHandler;
-  onWeekendChange: ToggleHandler;
+  onWeekendChange: (dayOfWeek: number, checked: boolean) => void;
 }
 
 class CalendarSettings extends React.PureComponent<CalendarSettingsProps> {
@@ -43,9 +43,8 @@ class CalendarSettings extends React.PureComponent<CalendarSettingsProps> {
           id={'weekend-' + index}
           type="checkbox"
           label={full}
-          data-index={index}
           checked={weekendDays.includes(index)}
-          onChange={onWeekendChange}
+          onChange={(event) => onWeekendChange(index, event.target.checked)}
         />
       </ListGroup.Item>
     ));

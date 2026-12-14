@@ -103,7 +103,7 @@ class DeviceSettings extends React.PureComponent<DeviceSettingsProps> {
             label={t('configuration.general.sidebar.label')}
             type="checkbox"
             checked={isSidebarEnabled}
-            onChange={onSidebarToggle}
+            onChange={(event) => onSidebarToggle(event.target.checked)}
           />
           <Form.Text className="text-muted">{t('configuration.general.sidebar.description')}</Form.Text>
         </Form.Group>

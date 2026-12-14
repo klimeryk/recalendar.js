@@ -6,19 +6,16 @@ import FormControl from 'react-bootstrap/FormControl';
 import InputGroup from 'react-bootstrap/InputGroup';
 import { useTranslation } from 'react-i18next';
 
-import type { DatasetEventHandler, ValueEventHandler } from './types';
+import type { ListItem } from '~/pdf/config';
+import type { ListHandlers } from './types';
 
-interface SortableItemProps {
-  field: string;
+interface SortableItemProps extends Pick<ListHandlers<ListItem>, 'onChange' | 'onRemove'> {
   id: string;
-  onChange: ValueEventHandler;
-  onRemove: DatasetEventHandler;
   value: string;
 }
 
-function SortableItem(props: SortableItemProps) {
+function SortableItem({ id, value, onChange, onRemove }: SortableItemProps) {
   const { t } = useTranslation('app');
-  const { id, value, field, onChange } = props;
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id });
 
   const style = {
@@ -29,9 +26,8 @@ function SortableItem(props: SortableItemProps) {
   const reorderLabel = t('configuration.items-list.button.reorder');
 
   function renderRemoveButton() {
-    const { onRemove } = props;
     return (
-      <Button variant="outline-danger" onClick={onRemove} data-id={id} data-field={field}>
+      <Button variant="outline-danger" onClick={() => onRemove(id)}>
         {t('configuration.items-list.button.remove')}
       </Button>
     );
@@ -63,9 +59,7 @@ function SortableItem(props: SortableItemProps) {
         <FormControl
           placeholder={t('configuration.items-list.placeholder')}
           value={value}
-          onChange={onChange}
-          data-field={field}
-          data-id={id}
+          onChange={(event) => onChange(id, { value: event.target.value })}
           required
         />
         {renderRemoveButton()}

@@ -13,25 +13,34 @@ import { Trans, useTranslation } from 'react-i18next';
 
 import PrefixIcon from '~/components/prefix-icon';
 import { ITINERARY_PREFIXES, normalizePrefix } from '~/lib/itinerary-prefixes';
-import { ITINERARY_ITEM, ITINERARY_LINES, ITINERARY_NEW_PAGE, type ItineraryType } from '~/lib/itinerary-utils';
-import type { DatasetEventHandler, ValueEventHandler } from './types';
+import {
+  ITINERARY_ITEM,
+  ITINERARY_LINES,
+  ITINERARY_NEW_PAGE,
+  type ItineraryItem,
+  type ItineraryType,
+} from '~/lib/itinerary-utils';
+import type { ListHandlers } from './types';
 
 const DATE_FORMATS_URL = 'https://day.js.org/docs/en/display/format#list-of-all-available-formats';
 
-interface SortableItineraryRowProps {
-  field: string;
+interface SortableItineraryRowProps extends Pick<ListHandlers<ItineraryItem>, 'onChange' | 'onRemove'> {
   id: string;
-  onChange: ValueEventHandler;
-  onRemove: DatasetEventHandler;
   prefix?: string;
   type: ItineraryType;
   value: string | number;
 }
 
-function SortableItineraryRow(props: SortableItineraryRowProps) {
+function SortableItineraryRow({
+  id,
+  type,
+  value,
+  prefix: storedPrefix,
+  onChange,
+  onRemove,
+}: SortableItineraryRowProps) {
   const { t } = useTranslation('app');
-  const { id, type, value, field, onChange } = props;
-  const prefix = normalizePrefix(props.prefix);
+  const prefix = normalizePrefix(storedPrefix);
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id });
 
   const style = {
@@ -60,13 +69,8 @@ function SortableItineraryRow(props: SortableItineraryRowProps) {
               as="button"
               type="button"
               key={option || 'none'}
-              value={option}
               active={option === prefix}
-              onClick={onChange as unknown as React.MouseEventHandler<HTMLElement>}
-              data-id={id}
-              data-type={type}
-              data-field={field}
-              data-property="prefix"
+              onClick={() => onChange(id, { prefix: option })}
               aria-label={prefixLabel(option)}
               title={prefixLabel(option)}
             >
@@ -122,11 +126,7 @@ function SortableItineraryRow(props: SortableItineraryRowProps) {
       <FormControl
         placeholder={t('configuration.itinerary.placeholder.item')}
         value={value}
-        onChange={onChange}
-        data-id={id}
-        data-type={ITINERARY_ITEM}
-        data-field={field}
-        data-property="value"
+        onChange={(event) => onChange(id, { value: event.target.value })}
         required
       />
     );
@@ -145,11 +145,7 @@ function SortableItineraryRow(props: SortableItineraryRowProps) {
           min={1}
           max={50}
           value={value}
-          onChange={onChange}
-          data-id={id}
-          data-type={ITINERARY_LINES}
-          data-field={field}
-          data-property="value"
+          onChange={(event) => onChange(id, { value: Number(event.target.value) })}
           required
         />
       </FloatingLabel>
@@ -158,7 +154,7 @@ function SortableItineraryRow(props: SortableItineraryRowProps) {
 
   function renderRemoveButton() {
     return (
-      <Button variant="outline-danger" onClick={props.onRemove} data-id={id} data-field={field}>
+      <Button variant="outline-danger" onClick={() => onRemove(id)}>
         {t('configuration.itinerary.button.remove')}
       </Button>
     );

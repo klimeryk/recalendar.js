@@ -1,16 +1,12 @@
 import Accordion from 'react-bootstrap/Accordion';
 
-import ToggleAccordionItem from './toggle-accordion-item';
-import type { ToggleHandler } from './types';
+import type { WithTranslation } from 'react-i18next';
 
-interface ToggleSectionProps {
-  children: React.ReactNode;
+import ToggleAccordionItem, { type ToggleAccordionItemProps } from './toggle-accordion-item';
+
+interface ToggleSectionProps extends Omit<ToggleAccordionItemProps, keyof WithTranslation> {
   defaultActiveKey: string;
   description: string;
-  id: string;
-  onToggle: ToggleHandler;
-  title: string;
-  toggledOn: boolean;
 }
 
 function ToggleSection({

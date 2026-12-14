@@ -15,7 +15,6 @@ import Tooltip from 'react-bootstrap/Tooltip';
 import { Trans, type WithTranslation, withTranslation } from 'react-i18next';
 
 import { type Country, fetchCountries, fetchHolidays } from '~/lib/holidays-api';
-import type { WithOptionalId } from '~/lib/id-utils';
 import {
   DATE_FORMAT,
   EVENT_DAY_TYPE,
@@ -27,7 +26,7 @@ import {
   type SpecialDateType,
 } from '~/lib/special-dates-utils';
 import type { ConfigFields } from '~/pdf/config';
-import type { DatasetEventHandler, FieldElement } from './types';
+import type { FieldElement, ListHandlers } from './types';
 
 const STATUS_EMPTY = 'EMPTY';
 const STATUS_LOADING = 'LOADING';
@@ -52,8 +51,8 @@ type EditableField = 'date' | 'value' | 'type' | 'icalType' | 'selectedCountry' 
 
 interface SpecialDatesProps extends WithTranslation, Pick<ConfigFields, 'year' | 'month' | 'monthCount'> {
   items: SpecialDate[];
-  onAdd: (specialDate: WithOptionalId<SpecialDate>) => void;
-  onRemove: DatasetEventHandler;
+  onAdd: ListHandlers<SpecialDate>['onAdd'];
+  onRemove: ListHandlers<SpecialDate>['onRemove'];
 }
 
 interface SpecialDatesState {
@@ -280,7 +279,7 @@ class SpecialDates extends React.PureComponent<SpecialDatesProps, SpecialDatesSt
   renderRemoveButton(id: string) {
     const { onRemove, t } = this.props;
     return (
-      <Button className="ms-auto" variant="outline-danger" onClick={onRemove} data-field="specialDates" data-id={id}>
+      <Button className="ms-auto" variant="outline-danger" onClick={() => onRemove(id)}>
         {t('configuration.special-dates.button.remove')}
       </Button>
     );

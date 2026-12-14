@@ -16,7 +16,7 @@ import PdfProgress from '~/components/pdf-progress';
 import PreviewColumn from '~/components/preview-column';
 import CalendarSettings from '~/configuration-form/calendar-settings';
 import ConfigurationSelector from '~/configuration-form/configuration-selector';
-import DayItineraries, { DAY_ITINERARY_ID_PREFIX } from '~/configuration-form/day-itineraries';
+import DayItineraries from '~/configuration-form/day-itineraries';
 import DeviceSettings from '~/configuration-form/device-settings';
 import ItemsList from '~/configuration-form/items-list';
 import ItineraryAccordionItem from '~/configuration-form/itinerary-accordion-item';
@@ -24,19 +24,10 @@ import LineSettings from '~/configuration-form/line-settings';
 import PasswordSettings from '~/configuration-form/password-settings';
 import SpecialDates from '~/configuration-form/special-dates';
 import ToggleSection from '~/configuration-form/toggle-section';
-import type {
-  DatasetEventHandler,
-  DayItineraryHandlers,
-  FieldChangeHandler,
-  ListDragEnd,
-  ListHandlers,
-  ToggleHandler,
-  ValueEventHandler,
-} from '~/configuration-form/types';
+import type { DayItineraryHandlers, FieldChangeHandler, ListHandlers, ToggleHandler } from '~/configuration-form/types';
 import { CUSTOM, getPageProperties, getSidebarOffset } from '~/lib/device-utils';
-import type { Identified, WithOptionalId } from '~/lib/id-utils';
-import { ITINERARY_NO_PREFIX } from '~/lib/itinerary-prefixes';
-import { type ItineraryItem, type ItineraryType, parseItineraryProperty } from '~/lib/itinerary-utils';
+import type { Identified } from '~/lib/id-utils';
+import type { ItineraryItem } from '~/lib/itinerary-utils';
 import { addItem, cloneItems, moveItem, removeItem, updateItem } from '~/lib/list-utils';
 import { createPdfGenerator, type PasswordOptions, type PdfWorkerRequest } from '~/lib/pdf-generator';
 import { isHorizontalSidebar, SIDEBAR_LEFT, SIDEBAR_RIGHT } from '~/lib/sidebar-utils';
@@ -45,6 +36,7 @@ import {
   byDayOfWeek,
   type ConfigFields,
   type DayItinerary,
+  type ListField,
   type ListItem,
   type PdfConfig,
   pickConfigFields,
@@ -53,14 +45,6 @@ import {
 import 'bootstrap/dist/css/bootstrap.min.css';
 import '~/theme.css';
 import './app.css';
-
-type ListField =
-  | 'habits'
-  | 'todos'
-  | 'yearNotesItinerary'
-  | 'monthItinerary'
-  | 'weekRetrospectiveItinerary'
-  | 'specialDates';
 
 type ToggleField =
   | 'isYearNotesEnabled'
@@ -93,34 +77,43 @@ class Configuration extends React.PureComponent<ConfigurationProps, Configuratio
   };
 
   pdfGenerator: ReturnType<typeof createPdfGenerator>;
-  itemHandlers: ListHandlers;
-  itineraryHandlers: ListHandlers;
-  dayItineraryHandlers: DayItineraryHandlers;
+  listHandlers: { [F in ListField]: ListHandlers<ConfigFields[F][number]> };
+  dayItineraryHandlers: DayItineraryHandlers[];
+  toggleHandlers: Record<ToggleField, ToggleHandler>;
 
   constructor(props: ConfigurationProps) {
     super(props);
 
     this.pdfGenerator = createPdfGenerator();
 
-    this.itemHandlers = {
-      onAdd: this.handleItemAdd,
-      onChange: this.handleListChange,
-      onDragEnd: this.handleListDragEnd,
-      onRemove: this.handleListRemove,
+    this.listHandlers = {
+      habits: this.createListHandlers<ListItem>((update) => this.setState((prev) => ({ habits: update(prev.habits) }))),
+      todos: this.createListHandlers<ListItem>((update) => this.setState((prev) => ({ todos: update(prev.todos) }))),
+      yearNotesItinerary: this.createListHandlers<ItineraryItem>((update) =>
+        this.setState((prev) => ({ yearNotesItinerary: update(prev.yearNotesItinerary) })),
+      ),
+      monthItinerary: this.createListHandlers<ItineraryItem>((update) =>
+        this.setState((prev) => ({ monthItinerary: update(prev.monthItinerary) })),
+      ),
+      weekRetrospectiveItinerary: this.createListHandlers<ItineraryItem>((update) =>
+        this.setState((prev) => ({ weekRetrospectiveItinerary: update(prev.weekRetrospectiveItinerary) })),
+      ),
+      specialDates: this.createListHandlers<SpecialDate>((update) =>
+        this.setState((prev) => ({ specialDates: update(prev.specialDates) })),
+      ),
     };
-    this.itineraryHandlers = {
-      onAdd: this.handleItineraryAdd,
-      onChange: this.handleListChange,
-      onDragEnd: this.handleListDragEnd,
-      onRemove: this.handleListRemove,
-    };
-    this.dayItineraryHandlers = {
-      onAdd: this.handleDayItineraryAdd,
-      onChange: this.handleDayItineraryChange,
-      onCopy: this.handleDayItineraryCopy,
-      onDragEnd: this.handleDayItineraryDragEnd,
-      onRemove: this.handleDayItineraryRemove,
-      onToggle: this.handleDayItineraryToggle,
+    this.dayItineraryHandlers = [...Array(7).keys()].map((index) => ({
+      ...this.createListHandlers<ItineraryItem>((update) =>
+        this.updateDayItinerary(index, (day) => ({ ...day, items: update(day.items) })),
+      ),
+      onCopy: () => this.copyDayItinerary(index),
+      onToggle: (isEnabled) => this.updateDayItinerary(index, (day) => ({ ...day, isEnabled })),
+    }));
+    this.toggleHandlers = {
+      isYearNotesEnabled: (isYearNotesEnabled) => this.setState({ isYearNotesEnabled }),
+      isMonthOverviewEnabled: (isMonthOverviewEnabled) => this.setState({ isMonthOverviewEnabled }),
+      isWeekOverviewEnabled: (isWeekOverviewEnabled) => this.setState({ isWeekOverviewEnabled }),
+      isWeekRetrospectiveEnabled: (isWeekRetrospectiveEnabled) => this.setState({ isWeekRetrospectiveEnabled }),
     };
   }
 
@@ -142,16 +135,30 @@ class Configuration extends React.PureComponent<ConfigurationProps, Configuratio
     }
   }
 
-  updateList(field: string | undefined, updater: (items: Identified[]) => Identified[]) {
-    const listField = field as ListField;
-    this.setState((prev) => ({ [listField]: updater(prev[listField]) }) as Pick<ConfigurationState, ListField>);
+  createListHandlers<T extends Identified>(update: (updater: (items: T[]) => T[]) => void): ListHandlers<T> {
+    return {
+      onAdd: (item) => update((items) => addItem(items, item)),
+      onChange: (id, changes) => update((items) => updateItem(items, id, changes)),
+      onMove: (oldId, newId) => update((items) => moveItem(items, oldId, newId)),
+      onRemove: (id) => update((items) => removeItem(items, id)),
+    };
   }
 
-  updateDayItinerary(field: string | undefined, updater: (day: DayItinerary) => DayItinerary) {
-    const index = Number(field);
+  updateDayItinerary(index: number, updater: (day: DayItinerary) => DayItinerary) {
     this.setState((prev) => ({
       dayItineraries: prev.dayItineraries.map((day, dayIndex) => (dayIndex === index ? updater(day) : day)),
     }));
+  }
+
+  copyDayItinerary(sourceIndex: number) {
+    this.setState((prev) => {
+      const source = prev.dayItineraries[sourceIndex];
+      return {
+        dayItineraries: prev.dayItineraries.map((day, index) =>
+          index === sourceIndex ? day : { ...day, isEnabled: source.isEnabled, items: cloneItems(source.items) },
+        ),
+      };
+    });
   }
 
   handleConfigChange = (newConfig: PdfConfig, password?: string) => {
@@ -218,8 +225,8 @@ class Configuration extends React.PureComponent<ConfigurationProps, Configuratio
     });
   };
 
-  handleSidebarToggle: ToggleHandler = (event) => {
-    if (!event.target.checked) {
+  handleSidebarToggle: ToggleHandler = (checked) => {
+    if (!checked) {
       this.setState({ sidebarOffset: 0 });
       return;
     }
@@ -252,15 +259,10 @@ class Configuration extends React.PureComponent<ConfigurationProps, Configuratio
     this.setState({ dayItineraries: dayItinerariesReordered });
   };
 
-  handleToggle: ToggleHandler = (event) => {
-    this.setState({ [event.target.id]: event.target.checked } as Pick<ConfigurationState, ToggleField>);
-  };
-
-  handleWeekendChange: ToggleHandler = (event) => {
-    const dayOfWeek = Number(event.target.dataset.index);
+  handleWeekendChange = (dayOfWeek: number, checked: boolean) => {
     const newWeekendDays = [...this.state.weekendDays];
     const indexInArray = newWeekendDays.indexOf(dayOfWeek);
-    if (event.target.checked) {
+    if (checked) {
       if (indexInArray === -1) {
         newWeekendDays.push(dayOfWeek);
       }
@@ -269,78 +271,6 @@ class Configuration extends React.PureComponent<ConfigurationProps, Configuratio
     }
 
     this.setState({ weekendDays: newWeekendDays });
-  };
-
-  handleItemAdd: DatasetEventHandler = ({ currentTarget: { dataset } }) => {
-    this.updateList(dataset.field, (items) => addItem(items as ListItem[], { value: '' }));
-  };
-
-  handleItineraryAdd: DatasetEventHandler = ({ currentTarget: { dataset } }) => {
-    this.updateList(dataset.field, (items) =>
-      addItem(items as ItineraryItem[], {
-        type: dataset.type as ItineraryType,
-        value: '',
-        prefix: ITINERARY_NO_PREFIX,
-      }),
-    );
-  };
-
-  handleListChange: ValueEventHandler = ({ currentTarget: { dataset, value } }) => {
-    const { field, id, type, property = 'value' } = dataset;
-    this.updateList(field, (items) =>
-      updateItem(items, id, { [property]: parseItineraryProperty(type, property, value) }),
-    );
-  };
-
-  handleListRemove: DatasetEventHandler = ({ currentTarget: { dataset } }) => {
-    this.updateList(dataset.field, (items) => removeItem(items, dataset.id));
-  };
-
-  handleListDragEnd = ({ field, newId, oldId }: ListDragEnd) => {
-    this.updateList(field, (items) => moveItem(items, oldId, newId));
-  };
-
-  handleDayItineraryAdd: DatasetEventHandler = ({ currentTarget: { dataset } }) => {
-    this.updateDayItinerary(dataset.field, (day) => ({
-      ...day,
-      items: addItem(day.items, { type: dataset.type as ItineraryType, value: '', prefix: ITINERARY_NO_PREFIX }),
-    }));
-  };
-
-  handleDayItineraryChange: ValueEventHandler = ({ currentTarget: { dataset, value } }) => {
-    const { field, id, type, property = 'value' } = dataset;
-    this.updateDayItinerary(field, (day) => ({
-      ...day,
-      items: updateItem(day.items, id, { [property]: parseItineraryProperty(type, property, value) }),
-    }));
-  };
-
-  handleDayItineraryRemove: DatasetEventHandler = ({ currentTarget: { dataset } }) => {
-    this.updateDayItinerary(dataset.field, (day) => ({ ...day, items: removeItem(day.items, dataset.id) }));
-  };
-
-  handleDayItineraryDragEnd = ({ field, newId, oldId }: ListDragEnd) => {
-    this.updateDayItinerary(field, (day) => ({ ...day, items: moveItem(day.items, oldId, newId) }));
-  };
-
-  handleDayItineraryToggle: ToggleHandler = ({ target: { checked, id } }) => {
-    this.updateDayItinerary(id.replace(DAY_ITINERARY_ID_PREFIX, ''), (day) => ({ ...day, isEnabled: checked }));
-  };
-
-  handleDayItineraryCopy: DatasetEventHandler = ({ currentTarget: { dataset } }) => {
-    const sourceIndex = Number(dataset.field);
-    this.setState((prev) => {
-      const source = prev.dayItineraries[sourceIndex];
-      return {
-        dayItineraries: prev.dayItineraries.map((day, index) =>
-          index === sourceIndex ? day : { ...day, isEnabled: source.isEnabled, items: cloneItems(source.items) },
-        ),
-      };
-    });
-  };
-
-  handleSpecialDateAdd = (newSpecialDate: WithOptionalId<SpecialDate>) => {
-    this.updateList('specialDates', (items) => addItem(items, newSpecialDate));
   };
 
   getWorkerMessage(isPreview: boolean): PdfWorkerRequest {
@@ -427,22 +357,22 @@ class Configuration extends React.PureComponent<ConfigurationProps, Configuratio
             month={this.state.month}
             monthCount={this.state.monthCount}
             items={this.state.specialDates}
-            onAdd={this.handleSpecialDateAdd}
-            onRemove={this.handleListRemove}
+            onAdd={this.listHandlers.specialDates.onAdd}
+            onRemove={this.listHandlers.specialDates.onRemove}
           />
           <ToggleSection
             id="isYearNotesEnabled"
             title={t('configuration.year.notes.title')}
             description={t('configuration.year.notes.description')}
             toggledOn={this.state.isYearNotesEnabled}
-            onToggle={this.handleToggle}
+            onToggle={this.toggleHandlers.isYearNotesEnabled}
             defaultActiveKey="yearNotesItinerary"
           >
             <ItineraryAccordionItem
-              field="yearNotesItinerary"
+              eventKey="yearNotesItinerary"
               title={t('configuration.year.notes.itinerary.title')}
               itinerary={this.state.yearNotesItinerary}
-              {...this.itineraryHandlers}
+              {...this.listHandlers.yearNotesItinerary}
             />
           </ToggleSection>
           <ToggleSection
@@ -450,20 +380,20 @@ class Configuration extends React.PureComponent<ConfigurationProps, Configuratio
             title={t('configuration.month.title')}
             description={t('configuration.month.description')}
             toggledOn={this.state.isMonthOverviewEnabled}
-            onToggle={this.handleToggle}
+            onToggle={this.toggleHandlers.isMonthOverviewEnabled}
             defaultActiveKey="habits"
           >
             <ItemsList
-              field="habits"
+              eventKey="habits"
               title={t('configuration.month.habits.title')}
               items={this.state.habits}
-              {...this.itemHandlers}
+              {...this.listHandlers.habits}
             />
             <ItineraryAccordionItem
-              field="monthItinerary"
+              eventKey="monthItinerary"
               title={t('configuration.month.itinerary.title')}
               itinerary={this.state.monthItinerary}
-              {...this.itineraryHandlers}
+              {...this.listHandlers.monthItinerary}
             />
           </ToggleSection>
           <ToggleSection
@@ -471,34 +401,34 @@ class Configuration extends React.PureComponent<ConfigurationProps, Configuratio
             title={t('configuration.week.title')}
             description={t('configuration.week.description')}
             toggledOn={this.state.isWeekOverviewEnabled}
-            onToggle={this.handleToggle}
+            onToggle={this.toggleHandlers.isWeekOverviewEnabled}
             defaultActiveKey="todos"
           >
             <ItemsList
-              field="todos"
+              eventKey="todos"
               title={t('configuration.week.todos.title')}
               items={this.state.todos}
-              {...this.itemHandlers}
+              {...this.listHandlers.todos}
             />
           </ToggleSection>
           <DayItineraries
             firstDayOfWeek={this.state.firstDayOfWeek}
             dayItineraries={this.state.dayItineraries}
-            {...this.dayItineraryHandlers}
+            handlers={this.dayItineraryHandlers}
           />
           <ToggleSection
             id="isWeekRetrospectiveEnabled"
             title={t('configuration.week.retrospective.title')}
             description={t('configuration.week.retrospective.description')}
             toggledOn={this.state.isWeekRetrospectiveEnabled}
-            onToggle={this.handleToggle}
+            onToggle={this.toggleHandlers.isWeekRetrospectiveEnabled}
             defaultActiveKey="weekRetrospectiveItinerary"
           >
             <ItineraryAccordionItem
-              field="weekRetrospectiveItinerary"
+              eventKey="weekRetrospectiveItinerary"
               title={t('configuration.week.retrospective.itinerary.title')}
               itinerary={this.state.weekRetrospectiveItinerary}
-              {...this.itineraryHandlers}
+              {...this.listHandlers.weekRetrospectiveItinerary}
             />
           </ToggleSection>
         </Accordion>

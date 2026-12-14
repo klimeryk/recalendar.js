@@ -13,6 +13,6 @@ export function wrapWithId<T extends Identified>(value: WithOptionalId<T>): T {
   return { id: nanoid(), ...value } as T;
 }
 
-export function byId(idToSearchFor: string | number | undefined) {
+export function byId(idToSearchFor: string | number) {
   return ({ id }: Identified) => id === idToSearchFor;
 }

@@ -1,3 +1,4 @@
+import type { UniqueIdentifier } from '@dnd-kit/core';
 import { arrayMove } from '@dnd-kit/sortable';
 
 import { byId, type Identified, type WithOptionalId, wrapWithId } from '~/lib/id-utils';
@@ -6,7 +7,7 @@ export function addItem<T extends Identified>(items: T[], item: WithOptionalId<T
   return [...items, wrapWithId<T>(item)];
 }
 
-export function updateItem<T extends Identified>(items: T[], id: string | undefined, changes: Partial<T>): T[] {
+export function updateItem<T extends Identified>(items: T[], id: string, changes: Partial<Omit<T, 'id'>>): T[] {
   const index = items.findIndex(byId(id));
   if (index === -1) {
     return items;
@@ -15,7 +16,7 @@ export function updateItem<T extends Identified>(items: T[], id: string | undefi
   return items.with(index, { ...items[index], ...changes });
 }
 
-export function removeItem<T extends Identified>(items: T[], id: string | undefined): T[] {
+export function removeItem<T extends Identified>(items: T[], id: string): T[] {
   const index = items.findIndex(byId(id));
   if (index === -1) {
     return items;
@@ -24,7 +25,7 @@ export function removeItem<T extends Identified>(items: T[], id: string | undefi
   return items.toSpliced(index, 1);
 }
 
-export function moveItem<T extends Identified>(items: T[], oldId: string | number, newId: string | number): T[] {
+export function moveItem<T extends Identified>(items: T[], oldId: UniqueIdentifier, newId: UniqueIdentifier): T[] {
   const oldIndex = items.findIndex(byId(oldId));
   const newIndex = items.findIndex(byId(newId));
   if (oldIndex === -1 || newIndex === -1) {

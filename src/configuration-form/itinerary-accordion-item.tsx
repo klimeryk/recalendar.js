@@ -5,33 +5,26 @@ import type { ItineraryItem } from '~/lib/itinerary-utils';
 import Itinerary from './itinerary';
 import type { ListHandlers } from './types';
 
-interface ItineraryAccordionItemProps extends ListHandlers {
-  field: string;
+interface ItineraryAccordionItemProps extends ListHandlers<ItineraryItem> {
+  eventKey: string;
   itinerary: ItineraryItem[];
   title: string;
 }
 
 function ItineraryAccordionItem({
-  field,
+  eventKey,
   itinerary,
   onAdd,
   onChange,
-  onDragEnd,
+  onMove,
   onRemove,
   title,
 }: ItineraryAccordionItemProps) {
   return (
-    <Accordion.Item eventKey={field}>
+    <Accordion.Item eventKey={eventKey}>
       <Accordion.Header>{title}</Accordion.Header>
       <Accordion.Body>
-        <Itinerary
-          field={field}
-          itinerary={itinerary}
-          onAdd={onAdd}
-          onChange={onChange}
-          onDragEnd={onDragEnd}
-          onRemove={onRemove}
-        />
+        <Itinerary itinerary={itinerary} onAdd={onAdd} onChange={onChange} onMove={onMove} onRemove={onRemove} />
       </Accordion.Body>
     </Accordion.Item>
   );

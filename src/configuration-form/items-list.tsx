@@ -19,13 +19,13 @@ import type { ListItem } from '~/pdf/config';
 import SortableItem from './sortable-item';
 import type { ListHandlers } from './types';
 
-interface ItemsListProps extends ListHandlers {
-  field: string;
+interface ItemsListProps extends ListHandlers<ListItem> {
+  eventKey: string;
   items: ListItem[];
   title: string;
 }
 
-function ItemsList(props: ItemsListProps) {
+function ItemsList({ eventKey, items, title, onAdd, onChange, onMove, onRemove }: ItemsListProps) {
   const { t } = useTranslation('app');
 
   const sensors = useSensors(
@@ -35,27 +35,18 @@ function ItemsList(props: ItemsListProps) {
     }),
   );
 
-  function handleDragEnd(event: DragEndEvent) {
-    if (!event.over) {
-      return;
-    }
-
-    const oldId = event.active.id;
-    const newId = event.over.id;
-
-    if (oldId !== newId) {
-      props.onDragEnd({ oldId, newId, field });
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    if (over && active.id !== over.id) {
+      onMove(active.id, over.id);
     }
   }
 
   function renderItem({ id, value }: ListItem) {
-    const { field, onChange, onRemove } = props;
-    return <SortableItem key={id} id={id} value={value} onChange={onChange} onRemove={onRemove} field={field} />;
+    return <SortableItem key={id} id={id} value={value} onChange={onChange} onRemove={onRemove} />;
   }
 
-  const { items, field, onAdd, title } = props;
   return (
-    <Accordion.Item eventKey={field}>
+    <Accordion.Item eventKey={eventKey}>
       <Accordion.Header>{title}</Accordion.Header>
       <Accordion.Body>
         <Stack gap={2}>
@@ -71,7 +62,7 @@ function ItemsList(props: ItemsListProps) {
           </DndContext>
         </Stack>
         <Stack direction="horizontal" className="mt-3">
-          <Button variant="outline-secondary" onClick={onAdd} data-field={field}>
+          <Button variant="outline-secondary" onClick={() => onAdd({ value: '' })}>
             {t('configuration.items-list.button.item')}
           </Button>
         </Stack>

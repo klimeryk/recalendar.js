@@ -8,15 +8,16 @@ import Itinerary from './itinerary';
 import ToggleAccordionItem from './toggle-accordion-item';
 import type { DayItineraryHandlers } from './types';
 
-export const DAY_ITINERARY_ID_PREFIX = 'day-itinerary-';
+const DAY_ITINERARY_ID_PREFIX = 'day-itinerary-';
 
-type DayItinerariesProps = WithTranslation &
-  DayItineraryHandlers &
-  Pick<ConfigFields, 'dayItineraries' | 'firstDayOfWeek'>;
+interface DayItinerariesProps extends WithTranslation, Pick<ConfigFields, 'dayItineraries' | 'firstDayOfWeek'> {
+  handlers: DayItineraryHandlers[];
+}
 
 class DayItineraries extends React.PureComponent<DayItinerariesProps> {
   renderDayItinerary = ({ full: dayOfWeek }: Weekday, index: number) => {
-    const { dayItineraries, onAdd, onChange, onCopy, onDragEnd, onRemove, onToggle } = this.props;
+    const { dayItineraries, handlers } = this.props;
+    const { onCopy, onToggle, ...listHandlers } = handlers[index];
     return (
       <ToggleAccordionItem
         key={dayOfWeek}
@@ -25,15 +26,7 @@ class DayItineraries extends React.PureComponent<DayItinerariesProps> {
         onToggle={onToggle}
         toggledOn={dayItineraries[index].isEnabled}
       >
-        <Itinerary
-          field={index.toString()}
-          itinerary={dayItineraries[index].items}
-          onAdd={onAdd}
-          onChange={onChange}
-          onDragEnd={onDragEnd}
-          onRemove={onRemove}
-          onCopy={onCopy}
-        />
+        <Itinerary itinerary={dayItineraries[index].items} onCopy={onCopy} {...listHandlers} />
       </ToggleAccordionItem>
     );
   };
