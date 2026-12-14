@@ -1,5 +1,5 @@
 export function createPdfGenerator() {
-  const worker = new Worker(new URL('../worker/pdf.worker.js', import.meta.url), { type: 'module' });
+  const worker = new Worker(new URL('../worker/pdf.worker.ts', import.meta.url), { type: 'module' });
   let pending = null;
 
   worker.onmessage = ({ data: { blob } }) => {
