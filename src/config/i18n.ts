@@ -1,6 +1,6 @@
 import dayjs from 'dayjs/esm';
 import dayjsLocales from 'dayjs/locale.json';
-import type { FlatNamespace, InitOptions, Resource, ResourceKey } from 'i18next';
+import i18n, { type InitOptions, type Resource, type ResourceKey } from 'i18next';
 
 import type app from '~/locales/en/app.json';
 import type config from '~/locales/en/config.json';
@@ -15,22 +15,21 @@ declare module 'i18next' {
 
 export type FullLocale = Exclude<keyof (typeof app)['language'], 'label' | 'full' | 'partial'>;
 
-const LOCALE_FILES = import.meta.glob<ResourceKey>('../locales/*/*.json', { eager: true, import: 'default' });
-
-function loadResources() {
+function loadResources(localeFiles: Record<string, ResourceKey>) {
   const resources: Resource = {};
-  for (const [file, translations] of Object.entries(LOCALE_FILES)) {
+  const namespaces = new Set<string>();
+  for (const [file, translations] of Object.entries(localeFiles)) {
     const [, language, namespace] = file.match(/locales\/([^/]+)\/([^/]+)\.json$/) ?? [];
     if (language && namespace) {
       resources[language] = { ...resources[language], [namespace]: translations };
+      namespaces.add(namespace);
     }
   }
-  return resources;
+  return { resources, namespaces: [...namespaces] };
 }
 
-const RESOURCES = loadResources();
-
-export function i18nConfiguration(namespaces: FlatNamespace[]): InitOptions {
+export function i18nConfiguration(localeFiles: Record<string, ResourceKey>): InitOptions {
+  const { resources, namespaces } = loadResources(localeFiles);
   return {
     debug: import.meta.env.DEV,
     fallbackLng: 'en',
@@ -41,12 +40,12 @@ export function i18nConfiguration(namespaces: FlatNamespace[]): InitOptions {
     interpolation: {
       escapeValue: false, // not needed for react as it escapes by default
     },
-    resources: RESOURCES,
+    resources,
   };
 }
 
 export function getFullySupportedLocales(): FullLocale[] {
-  const locales = Object.keys(RESOURCES) as FullLocale[];
+  const locales = Object.keys(i18n.options.resources ?? {}) as FullLocale[];
   return ['en', ...locales.filter((locale) => locale !== 'en')];
 }
 

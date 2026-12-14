@@ -17,7 +17,9 @@ i18n.on('languageChanged', (newLanguage) => {
 i18n
   .use(LanguageDetector)
   .use(initReactI18next)
-  .init(i18nConfiguration(['app', 'pdf', 'config']));
+  .init(
+    i18nConfiguration(import.meta.glob('/src/locales/*/{app,pdf,config}.json', { eager: true, import: 'default' })),
+  );
 
 const container = document.getElementById('root')!;
 const root = createRoot(container);

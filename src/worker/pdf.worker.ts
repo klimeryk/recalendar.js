@@ -17,7 +17,7 @@ i18n
   .use(LanguageDetector)
   .use(initReactI18next)
   .init({
-    ...i18nConfiguration(['pdf', 'config']),
+    ...i18nConfiguration(import.meta.glob('/src/locales/*/{pdf,config}.json', { eager: true, import: 'default' })),
     react: {
       useSuspense: false,
     },
