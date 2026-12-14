@@ -1,11 +1,20 @@
-import PropTypes from 'prop-types';
 import Accordion from 'react-bootstrap/Accordion';
 import Badge from 'react-bootstrap/Badge';
 import Stack from 'react-bootstrap/Stack';
 import ToggleButton from 'react-bootstrap/ToggleButton';
-import { withTranslation } from 'react-i18next';
+import { type WithTranslation, withTranslation } from 'react-i18next';
 
-function ToggleAccordionItem({ children, id, onToggle, t, title, toggledOn }) {
+import type { ToggleHandler } from './types';
+
+interface ToggleAccordionItemProps extends WithTranslation {
+  children: React.ReactNode;
+  id: string;
+  onToggle: ToggleHandler;
+  title: string;
+  toggledOn: boolean;
+}
+
+function ToggleAccordionItem({ children, id, onToggle, t, title, toggledOn }: ToggleAccordionItemProps) {
   const label = toggledOn ? t('configuration.toggle-form.enabled') : t('configuration.toggle-form.disabled');
   return (
     <Accordion.Item eventKey={id}>
@@ -22,6 +31,7 @@ function ToggleAccordionItem({ children, id, onToggle, t, title, toggledOn }) {
           <ToggleButton
             className="mb-1"
             id={id}
+            value={id}
             type="checkbox"
             variant={toggledOn ? 'outline-success' : 'outline-secondary'}
             checked={toggledOn}
@@ -35,14 +45,5 @@ function ToggleAccordionItem({ children, id, onToggle, t, title, toggledOn }) {
     </Accordion.Item>
   );
 }
-
-ToggleAccordionItem.propTypes = {
-  children: PropTypes.node.isRequired,
-  id: PropTypes.string.isRequired,
-  onToggle: PropTypes.func.isRequired,
-  title: PropTypes.string.isRequired,
-  t: PropTypes.func.isRequired,
-  toggledOn: PropTypes.bool.isRequired,
-};
 
 export default withTranslation('app')(ToggleAccordionItem);

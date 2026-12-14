@@ -1,8 +1,14 @@
-import dayjs from 'dayjs/esm';
-import { ITINERARY_NEW_PAGE } from '~/lib/itinerary-utils';
+import dayjs, { type Dayjs } from 'dayjs/esm';
+import { ITINERARY_NEW_PAGE, type ItineraryItem } from '~/lib/itinerary-utils';
+import type PdfConfig from '~/pdf/config';
 
-export function splitItemsByPages(items) {
-  const pages = [[]];
+interface CalendarRange {
+  first: Dayjs;
+  last: Dayjs;
+}
+
+export function splitItemsByPages(items: ItineraryItem[]) {
+  const pages: ItineraryItem[][] = [[]];
   let currentPage = 0;
 
   for (let i = 0; i < items.length; i++) {
@@ -19,46 +25,48 @@ export function splitItemsByPages(items) {
   return pages;
 }
 
-export function getCalendarStartDate({ year, month }) {
+export function getCalendarStartDate({ year, month }: { year: number; month: number }) {
   return dayjs.utc({ year, month, day: 1 });
 }
 
-export function getRenderedMonthCount(config) {
+export function getRenderedMonthCount(config: PdfConfig) {
   return config.isPreview ? 1 : config.monthCount;
 }
 
-export function isRenderedMonth(date, config) {
+export function isRenderedMonth(date: Dayjs, config: PdfConfig) {
   const startDate = getCalendarStartDate(config);
   const endDate = startDate.add(getRenderedMonthCount(config), 'months');
   return !date.isBefore(startDate, 'month') && date.isBefore(endDate, 'month');
 }
 
-const renderedRanges = new WeakMap();
-const calendarRanges = new WeakMap();
+const renderedRanges = new WeakMap<PdfConfig, CalendarRange>();
+const calendarRanges = new WeakMap<PdfConfig, CalendarRange>();
 
-function getRange(cache, config, monthCount) {
-  if (!cache.has(config)) {
+function getRange(cache: WeakMap<PdfConfig, CalendarRange>, config: PdfConfig, monthCount: number) {
+  let range = cache.get(config);
+  if (!range) {
     const startDate = getCalendarStartDate(config);
-    cache.set(config, {
+    range = {
       first: startDate.startOf('week'),
       last: startDate
         .add(monthCount - 1, 'months')
         .endOf('month')
         .endOf('week'),
-    });
+    };
+    cache.set(config, range);
   }
 
-  return cache.get(config);
+  return range;
 }
 
-function isInRange(date, { first, last }) {
+function isInRange(date: Dayjs, { first, last }: CalendarRange) {
   return !date.isBefore(first, 'day') && !date.isAfter(last, 'day');
 }
 
-export function isRendered(date, config) {
+export function isRendered(date: Dayjs, config: PdfConfig) {
   return isInRange(date, getRange(renderedRanges, config, getRenderedMonthCount(config)));
 }
 
-export function isInCalendarRange(date, config) {
+export function isInCalendarRange(date: Dayjs, config: PdfConfig) {
   return isInRange(date, getRange(calendarRanges, config, config.monthCount));
 }

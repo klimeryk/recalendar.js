@@ -1,12 +1,35 @@
-import { Link, StyleSheet, Text, View } from '@react-pdf/renderer';
-import PropTypes from 'prop-types';
+import { Link, StyleSheet, type Styles, Text, View } from '@react-pdf/renderer';
 import React from 'react';
 
-class Header extends React.PureComponent {
-  constructor(props) {
+import type { SpecialDate } from '~/lib/special-dates-utils';
+
+interface HeaderProps {
+  id?: string;
+  calendar: React.ReactNode;
+  isLeftHanded: boolean;
+  number: string;
+  specialItems?: SpecialDate[];
+  subtitle: string;
+  subtitleSize: number;
+  title: string;
+  titleLink?: string;
+  titleSize: number;
+  previousLink: string;
+  nextLink: string;
+}
+
+class Header extends React.PureComponent<HeaderProps> {
+  static defaultProps = {
+    titleSize: 20,
+    subtitleSize: 20,
+  };
+
+  styles: Styles;
+
+  constructor(props: HeaderProps) {
     super(props);
 
-    const stylesObject = {
+    const stylesObject: Styles = {
       header: {
         flexGrow: 0,
         flexDirection: 'row',
@@ -101,7 +124,7 @@ class Header extends React.PureComponent {
     );
   }
 
-  renderArrow(link, symbol) {
+  renderArrow(link: string, symbol: string) {
     if (!link) {
       return <Text style={[this.styles.arrow, this.styles.hiddenArrow]}>{symbol}</Text>;
     }
@@ -137,26 +160,5 @@ class Header extends React.PureComponent {
     );
   }
 }
-
-Header.defaultProps = {
-  titleSize: 20,
-  subtitleSize: 20,
-};
-
-Header.propTypes = {
-  id: PropTypes.string,
-  children: PropTypes.node,
-  calendar: PropTypes.node.isRequired,
-  isLeftHanded: PropTypes.bool.isRequired,
-  number: PropTypes.string.isRequired,
-  specialItems: PropTypes.array,
-  subtitle: PropTypes.string.isRequired,
-  subtitleSize: PropTypes.number,
-  title: PropTypes.string.isRequired,
-  titleLink: PropTypes.string,
-  titleSize: PropTypes.number,
-  previousLink: PropTypes.string.isRequired,
-  nextLink: PropTypes.string.isRequired,
-};
 
 export default Header;

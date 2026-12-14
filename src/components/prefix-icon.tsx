@@ -1,9 +1,13 @@
-import PropTypes from 'prop-types';
 import React from 'react';
 
 import { getPrefixIcon, ITINERARY_PREFIX_ICON_ATTRIBUTES, ITINERARY_PREFIX_VIEW_BOX } from '~/lib/itinerary-prefixes';
 
-export default function PrefixIcon({ prefix, size = 16 }) {
+interface PrefixIconProps {
+  prefix?: string;
+  size?: number;
+}
+
+export default function PrefixIcon({ prefix, size = 16 }: PrefixIconProps) {
   const nodes = getPrefixIcon(prefix) || [];
 
   return (
@@ -20,8 +24,3 @@ export default function PrefixIcon({ prefix, size = 16 }) {
     </svg>
   );
 }
-
-PrefixIcon.propTypes = {
-  prefix: PropTypes.string,
-  size: PropTypes.number,
-};

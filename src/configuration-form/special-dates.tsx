@@ -1,6 +1,5 @@
 import dayjs from 'dayjs/esm';
 import ICAL from 'ical.js';
-import PropTypes from 'prop-types';
 import React from 'react';
 import Accordion from 'react-bootstrap/Accordion';
 import Alert from 'react-bootstrap/Alert';
@@ -13,9 +12,10 @@ import ListGroup from 'react-bootstrap/ListGroup';
 import OverlayTrigger from 'react-bootstrap/OverlayTrigger';
 import Stack from 'react-bootstrap/Stack';
 import Tooltip from 'react-bootstrap/Tooltip';
-import { Trans, withTranslation } from 'react-i18next';
+import { Trans, type WithTranslation, withTranslation } from 'react-i18next';
 
-import { fetchCountries, fetchHolidays } from '~/lib/holidays-api';
+import { type Country, fetchCountries, fetchHolidays } from '~/lib/holidays-api';
+import type { WithOptionalId } from '~/lib/id-utils';
 import {
   DATE_FORMAT,
   EVENT_DAY_TYPE,
@@ -23,7 +23,11 @@ import {
   getDedupeKey,
   getSpannedYears,
   HOLIDAY_DAY_TYPE,
+  type SpecialDate,
+  type SpecialDateType,
 } from '~/lib/special-dates-utils';
+import type { ConfigFields } from '~/pdf/config';
+import type { DatasetEventHandler, FieldElement } from './types';
 
 const STATUS_EMPTY = 'EMPTY';
 const STATUS_LOADING = 'LOADING';
@@ -37,8 +41,39 @@ const LOCAL_NAME = 'local_name';
 // Disable strict mode for ical.js to allow slightly invalid ics files.
 ICAL.design.strict = false;
 
-class SpecialDates extends React.PureComponent {
-  state = {
+type Status =
+  | typeof STATUS_EMPTY
+  | typeof STATUS_LOADING
+  | typeof STATUS_ERROR
+  | typeof STATUS_SUCCESS
+  | typeof STATUS_YEAR_UNAVAILABLE;
+
+type EditableField = 'date' | 'value' | 'type' | 'icalType' | 'selectedCountry' | 'nameLanguage';
+
+interface SpecialDatesProps extends WithTranslation, Pick<ConfigFields, 'year' | 'month' | 'monthCount'> {
+  items: SpecialDate[];
+  onAdd: (specialDate: WithOptionalId<SpecialDate>) => void;
+  onRemove: DatasetEventHandler;
+}
+
+interface SpecialDatesState {
+  date: string;
+  value: string;
+  type: SpecialDateType;
+  icalType: SpecialDateType;
+  status: Status;
+  countries: Country[];
+  yearsCovered: number[];
+  countriesStatus: Status;
+  selectedCountry: string;
+  nameLanguage: typeof ENGLISH_NAME | typeof LOCAL_NAME;
+  deduplicate: boolean;
+  holidaysStatus: Status;
+  holidaysResult: { added: number; skipped: number; country: string };
+}
+
+class SpecialDates extends React.PureComponent<SpecialDatesProps, SpecialDatesState> {
+  state: SpecialDatesState = {
     date: '',
     value: '',
     type: EVENT_DAY_TYPE,
@@ -58,12 +93,12 @@ class SpecialDates extends React.PureComponent {
     this.loadCountries();
   }
 
-  onChange = (event) => {
-    const { field } = event.target.dataset;
-    this.setState({ [field]: event.target.value });
+  onChange = (event: React.ChangeEvent<FieldElement>) => {
+    const field = event.target.dataset.field as EditableField;
+    this.setState({ [field]: event.target.value } as Pick<SpecialDatesState, EditableField>);
   };
 
-  onDeduplicateChange = (event) => {
+  onDeduplicateChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     this.setState({ deduplicate: event.target.checked });
   };
 
@@ -145,9 +180,9 @@ class SpecialDates extends React.PureComponent {
     this.setState({ date: '', value: '' });
   };
 
-  onFileLoad = (event) => {
+  onFileLoad = (event: ProgressEvent<FileReader>) => {
     try {
-      const jcalData = ICAL.parse(event.target.result);
+      const jcalData = ICAL.parse(event.target?.result as string);
       const vcalendar = new ICAL.Component(jcalData);
       const vevents = vcalendar.getAllSubcomponents('vevent');
       vevents.forEach((vevent) => {
@@ -182,12 +217,16 @@ class SpecialDates extends React.PureComponent {
     }
   };
 
-  onFileChange = (event) => {
+  onFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
     this.setState({
       status: STATUS_LOADING,
     });
 
-    const file = event.target.files[0];
     const reader = new FileReader();
     reader.onload = this.onFileLoad;
 
@@ -195,7 +234,7 @@ class SpecialDates extends React.PureComponent {
   };
 
   getGroupedItems() {
-    return this.props.items.reduce((itemsSoFar, item) => {
+    return this.props.items.reduce<Record<string, SpecialDate[]>>((itemsSoFar, item) => {
       if (!itemsSoFar[item.date]) {
         itemsSoFar[item.date] = [];
       }
@@ -204,8 +243,8 @@ class SpecialDates extends React.PureComponent {
     }, {});
   }
 
-  renderItem(groupedItems) {
-    const ItemGroup = (key) => {
+  renderItem(groupedItems: Record<string, SpecialDate[]>) {
+    const ItemGroup = (key: string) => {
       const { t } = this.props;
       const items = groupedItems[key];
       const date = dayjs(key, DATE_FORMAT);
@@ -233,12 +272,12 @@ class SpecialDates extends React.PureComponent {
     return ItemGroup;
   }
 
-  renderItems(groupedItems) {
+  renderItems(groupedItems: Record<string, SpecialDate[]>) {
     const keys = Object.keys(groupedItems).sort();
     return <ListGroup>{keys.map(this.renderItem(groupedItems))}</ListGroup>;
   }
 
-  renderRemoveButton(id) {
+  renderRemoveButton(id: string) {
     const { onRemove, t } = this.props;
     return (
       <Button className="ms-auto" variant="outline-danger" onClick={onRemove} data-field="specialDates" data-id={id}>
@@ -278,7 +317,7 @@ class SpecialDates extends React.PureComponent {
     }
   }
 
-  renderTypeSelect = (field) => {
+  renderTypeSelect = (field: 'type' | 'icalType') => {
     const { t } = this.props;
     const { [field]: value } = this.state;
 
@@ -503,15 +542,5 @@ class SpecialDates extends React.PureComponent {
     );
   }
 }
-
-SpecialDates.propTypes = {
-  year: PropTypes.number.isRequired,
-  month: PropTypes.number.isRequired,
-  monthCount: PropTypes.number.isRequired,
-  items: PropTypes.array.isRequired,
-  onAdd: PropTypes.func.isRequired,
-  onRemove: PropTypes.func.isRequired,
-  t: PropTypes.func.isRequired,
-};
 
 export default withTranslation('app')(SpecialDates);

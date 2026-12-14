@@ -1,13 +1,21 @@
 import dayjs from 'dayjs/esm';
-import PropTypes from 'prop-types';
 import React from 'react';
 import Form from 'react-bootstrap/Form';
 import ListGroup from 'react-bootstrap/ListGroup';
-import { withTranslation } from 'react-i18next';
+import { type WithTranslation, withTranslation } from 'react-i18next';
 
 import { getWeekdays } from '~/lib/date';
+import type { ConfigFields } from '~/pdf/config';
+import type { FieldChangeHandler, ToggleHandler } from './types';
 
-class CalendarSettings extends React.PureComponent {
+interface CalendarSettingsProps
+  extends WithTranslation,
+    Pick<ConfigFields, 'year' | 'month' | 'firstDayOfWeek' | 'monthCount' | 'weekendDays'> {
+  onChange: FieldChangeHandler;
+  onWeekendChange: ToggleHandler;
+}
+
+class CalendarSettings extends React.PureComponent<CalendarSettingsProps> {
   renderMonths() {
     return dayjs
       .localeData()
@@ -30,7 +38,7 @@ class CalendarSettings extends React.PureComponent {
   renderWeekendSelection() {
     const { firstDayOfWeek, weekendDays, onWeekendChange } = this.props;
     return getWeekdays(firstDayOfWeek).map(({ full, index }) => (
-      <ListGroup.Item key={full} value={index}>
+      <ListGroup.Item key={full}>
         <Form.Check
           id={'weekend-' + index}
           type="checkbox"
@@ -75,16 +83,5 @@ class CalendarSettings extends React.PureComponent {
     );
   }
 }
-
-CalendarSettings.propTypes = {
-  year: PropTypes.number.isRequired,
-  month: PropTypes.number.isRequired,
-  firstDayOfWeek: PropTypes.number.isRequired,
-  monthCount: PropTypes.number.isRequired,
-  weekendDays: PropTypes.array.isRequired,
-  onChange: PropTypes.func.isRequired,
-  onWeekendChange: PropTypes.func.isRequired,
-  t: PropTypes.func.isRequired,
-};
 
 export default withTranslation('app')(CalendarSettings);

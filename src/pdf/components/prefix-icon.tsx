@@ -1,16 +1,28 @@
 import { Circle, Path, Rect, Svg } from '@react-pdf/renderer';
-import PropTypes from 'prop-types';
 import React from 'react';
 
-import { getPrefixIcon, ITINERARY_PREFIX_ICON_ATTRIBUTES, ITINERARY_PREFIX_VIEW_BOX } from '~/lib/itinerary-prefixes';
+import {
+  getPrefixIcon,
+  type IconTag,
+  ITINERARY_PREFIX_ICON_ATTRIBUTES,
+  ITINERARY_PREFIX_VIEW_BOX,
+} from '~/lib/itinerary-prefixes';
+import type { Style } from '~/pdf/styles';
 
-const ELEMENTS = {
+const ELEMENTS: Record<IconTag, React.ElementType> = {
   circle: Circle,
   path: Path,
   rect: Rect,
 };
 
-class PrefixIcon extends React.PureComponent {
+interface PrefixIconProps {
+  color: string;
+  prefix?: string;
+  size: number;
+  style?: Style;
+}
+
+class PrefixIcon extends React.PureComponent<PrefixIconProps> {
   render() {
     const { prefix, size, color, style } = this.props;
     const nodes = getPrefixIcon(prefix);
@@ -32,12 +44,5 @@ class PrefixIcon extends React.PureComponent {
     );
   }
 }
-
-PrefixIcon.propTypes = {
-  color: PropTypes.string.isRequired,
-  prefix: PropTypes.string,
-  size: PropTypes.number.isRequired,
-  style: PropTypes.object,
-};
 
 export default PrefixIcon;

@@ -1,11 +1,25 @@
-import { decodePDFRawStream, PDFArray, PDFDict, PDFDocument, PDFName, PDFStream } from '@cantoo/pdf-lib';
+import {
+  decodePDFRawStream,
+  PDFArray,
+  PDFDict,
+  PDFDocument,
+  type PDFHexString,
+  PDFName,
+  type PDFRawStream,
+  PDFStream,
+  type PDFString,
+} from '@cantoo/pdf-lib';
 
 export const ATTACHMENT_OK = 'OK';
 export const ATTACHMENT_ENCRYPTED = 'ENCRYPTED';
 export const ATTACHMENT_WRONG_PASSWORD = 'WRONG_PASSWORD';
 export const ATTACHMENT_ERROR = 'ERROR';
 
-function findAttachment(pdfDoc, attachmentName) {
+type AttachmentResult =
+  | { status: typeof ATTACHMENT_OK; data: unknown }
+  | { status: typeof ATTACHMENT_ENCRYPTED | typeof ATTACHMENT_WRONG_PASSWORD | typeof ATTACHMENT_ERROR; data?: never };
+
+function findAttachment(pdfDoc: PDFDocument, attachmentName: string): unknown {
   if (!pdfDoc.catalog.has(PDFName.of('Names'))) {
     return undefined;
   }
@@ -22,13 +36,13 @@ function findAttachment(pdfDoc, attachmentName) {
 
   const EFNames = EmbeddedFiles.lookup(PDFName.of('Names'), PDFArray);
   for (let idx = 0, len = EFNames.size(); idx < len; idx += 2) {
-    const fileName = EFNames.lookup(idx).decodeText();
+    const fileName = (EFNames.lookup(idx) as PDFString | PDFHexString).decodeText();
     if (fileName !== attachmentName) {
       continue;
     }
 
     const fileSpec = EFNames.lookup(idx + 1, PDFDict);
-    const stream = fileSpec.lookup(PDFName.of('EF'), PDFDict).lookup(PDFName.of('F'), PDFStream);
+    const stream = fileSpec.lookup(PDFName.of('EF'), PDFDict).lookup(PDFName.of('F'), PDFStream) as PDFRawStream;
     const data = decodePDFRawStream(stream).decode();
     return JSON.parse(new TextDecoder('utf-8').decode(data));
   }
@@ -37,8 +51,12 @@ function findAttachment(pdfDoc, attachmentName) {
 }
 
 // https://github.com/Hopding/pdf-lib/issues/534#issuecomment-662756915
-export async function getJsonAttachment(pdfData, attachmentName, password) {
-  let pdfDoc;
+export async function getJsonAttachment(
+  pdfData: ArrayBuffer,
+  attachmentName: string,
+  password?: string,
+): Promise<AttachmentResult> {
+  let pdfDoc: PDFDocument;
   try {
     pdfDoc = await PDFDocument.load(pdfData, {
       updateMetadata: false,
@@ -53,7 +71,7 @@ export async function getJsonAttachment(pdfData, attachmentName, password) {
     return { status: ATTACHMENT_ENCRYPTED };
   }
 
-  let data;
+  let data: unknown;
   try {
     data = findAttachment(pdfDoc, attachmentName);
   } catch {

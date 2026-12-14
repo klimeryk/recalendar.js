@@ -1,12 +1,10 @@
 import { Link, StyleSheet, Text, View } from '@react-pdf/renderer';
-import dayjs from 'dayjs/esm';
-import PropTypes from 'prop-types';
+import type { Dayjs } from 'dayjs/esm';
 import React from 'react';
-import { withTranslation } from 'react-i18next';
+import { type WithTranslation, withTranslation } from 'react-i18next';
 
 import { getWeekdays, getWeekendDays, getWeekNumber } from '~/lib/date';
 import { findByDate, isEvent, isHoliday, DATE_FORMAT as SPECIAL_DATES_DATE_FORMAT } from '~/lib/special-dates-utils';
-import PdfConfig from '~/pdf/config';
 import {
   dayPageLink,
   monthOverviewLink,
@@ -14,6 +12,8 @@ import {
   weekRetrospectiveLink,
   yearOverviewLink,
 } from '~/pdf/lib/links';
+import type { Style } from '~/pdf/styles';
+import type { PdfPageProps } from '~/pdf/types';
 import { isInCalendarRange, isRenderedMonth } from '~/pdf/utils';
 
 export const MINI_CALENDAR_WIDTH = 145;
@@ -22,7 +22,19 @@ export const HIGHLIGHT_WEEK = 'HIGHLIGHT_WEEK';
 export const HIGHLIGHT_DAY = 'HIGHLIGHT_DAY';
 export const HIGHLIGHT_NONE = 'HIGHLIGHT_NONE';
 
-class MiniCalendar extends React.Component {
+type HighlightMode = typeof HIGHLIGHT_WEEK | typeof HIGHLIGHT_DAY | typeof HIGHLIGHT_NONE;
+
+interface MiniCalendarProps extends WithTranslation, PdfPageProps {
+  highlightMode: HighlightMode;
+  showArrows: boolean;
+}
+
+class MiniCalendar extends React.Component<MiniCalendarProps> {
+  static defaultProps: Pick<MiniCalendarProps, 'highlightMode' | 'showArrows'> = {
+    highlightMode: HIGHLIGHT_DAY,
+    showArrows: true,
+  };
+
   styles = StyleSheet.create({
     body: {
       fontSize: 10,
@@ -119,7 +131,7 @@ class MiniCalendar extends React.Component {
     },
   });
 
-  renderMonthArrow(date, symbol, pushStyle) {
+  renderMonthArrow(date: Dayjs, symbol: string, pushStyle: Style) {
     const { monthArrow, hiddenArrow } = this.styles;
     const { config, showArrows } = this.props;
     const link = showArrows && isRenderedMonth(date, config) && monthOverviewLink(date, config);
@@ -189,16 +201,16 @@ class MiniCalendar extends React.Component {
     return <>{weekRows}</>;
   }
 
-  renderWeek(week) {
+  renderWeek(week: Dayjs) {
     const { config, t } = this.props;
     const { day } = this.styles;
-    const days = [];
+    const days: React.ReactElement[] = [];
     const weekendDays = getWeekendDays(config.weekendDays, config.firstDayOfWeek);
     const weekNumber = getWeekNumber(week);
 
     for (let i = 0; i < 7; i++) {
       const currentDay = week.add(i, 'days');
-      const dayStyles = [day];
+      const dayStyles: Style[] = [day];
 
       if (this.props.highlightMode === HIGHLIGHT_DAY && currentDay.isSame(this.props.date, 'day')) {
         dayStyles.push(this.styles.currentDay);
@@ -247,11 +259,11 @@ class MiniCalendar extends React.Component {
       }
     }
 
-    const weekStyles = [this.styles.week];
+    const weekStyles: Style[] = [this.styles.week];
     if (this.props.highlightMode === HIGHLIGHT_WEEK && weekNumber === getWeekNumber(this.props.date)) {
       weekStyles.push(this.styles.currentWeek);
     }
-    const weekNumberStyles = [day, this.styles.weekNumber];
+    const weekNumberStyles: Style[] = [day, this.styles.weekNumber];
     if (!isInCalendarRange(week, config)) {
       weekNumberStyles.push(this.styles.noPageDay);
     }
@@ -290,18 +302,5 @@ class MiniCalendar extends React.Component {
     );
   }
 }
-
-MiniCalendar.defaultProps = {
-  highlightMode: HIGHLIGHT_DAY,
-  showArrows: true,
-};
-
-MiniCalendar.propTypes = {
-  config: PropTypes.instanceOf(PdfConfig).isRequired,
-  date: PropTypes.instanceOf(dayjs).isRequired,
-  highlightMode: PropTypes.oneOf([HIGHLIGHT_DAY, HIGHLIGHT_WEEK, HIGHLIGHT_NONE]),
-  showArrows: PropTypes.bool,
-  t: PropTypes.func.isRequired,
-};
 
 export default withTranslation('pdf')(MiniCalendar);

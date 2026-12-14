@@ -1,13 +1,22 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import PropTypes from 'prop-types';
 import React from 'react';
 import Button from 'react-bootstrap/Button';
 import FormControl from 'react-bootstrap/FormControl';
 import InputGroup from 'react-bootstrap/InputGroup';
 import { useTranslation } from 'react-i18next';
 
-function SortableItem(props) {
+import type { DatasetEventHandler, ValueEventHandler } from './types';
+
+interface SortableItemProps {
+  field: string;
+  id: string;
+  onChange: ValueEventHandler;
+  onRemove: DatasetEventHandler;
+  value: string;
+}
+
+function SortableItem(props: SortableItemProps) {
   const { t } = useTranslation('app');
   const { id, value, field, onChange } = props;
   const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id });
@@ -64,13 +73,5 @@ function SortableItem(props) {
     </div>
   );
 }
-
-SortableItem.propTypes = {
-  field: PropTypes.string.isRequired,
-  id: PropTypes.string.isRequired,
-  onChange: PropTypes.func.isRequired,
-  onRemove: PropTypes.func.isRequired,
-  value: PropTypes.string.isRequired,
-};
 
 export default React.memo(SortableItem);

@@ -1,16 +1,21 @@
-import PropTypes from 'prop-types';
 import React from 'react';
 import Accordion from 'react-bootstrap/Accordion';
-import { withTranslation } from 'react-i18next';
+import { type WithTranslation, withTranslation } from 'react-i18next';
 
-import { getWeekdays } from '~/lib/date';
+import { getWeekdays, type Weekday } from '~/lib/date';
+import type { ConfigFields } from '~/pdf/config';
 import Itinerary from './itinerary';
 import ToggleAccordionItem from './toggle-accordion-item';
+import type { DayItineraryHandlers } from './types';
 
 export const DAY_ITINERARY_ID_PREFIX = 'day-itinerary-';
 
-class DayItineraries extends React.PureComponent {
-  renderDayItinerary = ({ full: dayOfWeek }, index) => {
+type DayItinerariesProps = WithTranslation &
+  DayItineraryHandlers &
+  Pick<ConfigFields, 'dayItineraries' | 'firstDayOfWeek'>;
+
+class DayItineraries extends React.PureComponent<DayItinerariesProps> {
+  renderDayItinerary = ({ full: dayOfWeek }: Weekday, index: number) => {
     const { dayItineraries, onAdd, onChange, onCopy, onDragEnd, onRemove, onToggle } = this.props;
     return (
       <ToggleAccordionItem
@@ -45,17 +50,5 @@ class DayItineraries extends React.PureComponent {
     );
   }
 }
-
-DayItineraries.propTypes = {
-  dayItineraries: PropTypes.array.isRequired,
-  firstDayOfWeek: PropTypes.number.isRequired,
-  onAdd: PropTypes.func.isRequired,
-  onChange: PropTypes.func.isRequired,
-  onCopy: PropTypes.func.isRequired,
-  onDragEnd: PropTypes.func.isRequired,
-  onRemove: PropTypes.func.isRequired,
-  onToggle: PropTypes.func.isRequired,
-  t: PropTypes.func.isRequired,
-};
 
 export default withTranslation('app')(DayItineraries);

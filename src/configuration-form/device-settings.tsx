@@ -1,14 +1,24 @@
-import PropTypes from 'prop-types';
 import React from 'react';
 import Form from 'react-bootstrap/Form';
 import InputGroup from 'react-bootstrap/InputGroup';
-import { withTranslation } from 'react-i18next';
+import { type WithTranslation, withTranslation } from 'react-i18next';
 
-import { AVAILABLE_DEVICES, CUSTOM } from '~/lib/device-utils';
-import { AVAILABLE_SIDEBAR_POSITIONS } from '~/lib/sidebar-utils';
+import { AVAILABLE_DEVICES, CUSTOM, type PageProperties } from '~/lib/device-utils';
+import { AVAILABLE_SIDEBAR_POSITIONS, type SidebarSettings } from '~/lib/sidebar-utils';
+import type { ConfigFields } from '~/pdf/config';
 import { AVAILABLE_FONTS } from '~/pdf/lib/fonts';
+import type { FieldChangeHandler, ToggleHandler } from './types';
 
-class DeviceSettings extends React.PureComponent {
+interface DeviceSettingsProps
+  extends WithTranslation,
+    PageProperties,
+    SidebarSettings,
+    Pick<ConfigFields, 'device' | 'fontFamily' | 'isLeftHanded'> {
+  onChange: FieldChangeHandler;
+  onSidebarToggle: ToggleHandler;
+}
+
+class DeviceSettings extends React.PureComponent<DeviceSettingsProps> {
   renderDevices() {
     return AVAILABLE_DEVICES.map((device) => (
       <option key={device} value={device}>
@@ -84,7 +94,6 @@ class DeviceSettings extends React.PureComponent {
             label={t('configuration.general.left-handed.label')}
             type="checkbox"
             checked={isLeftHanded}
-            value={isLeftHanded}
             onChange={onChange}
           />
           <Form.Text className="text-muted">{t('configuration.general.left-handed.description')}</Form.Text>
@@ -94,7 +103,6 @@ class DeviceSettings extends React.PureComponent {
             label={t('configuration.general.sidebar.label')}
             type="checkbox"
             checked={isSidebarEnabled}
-            value={isSidebarEnabled}
             onChange={onSidebarToggle}
           />
           <Form.Text className="text-muted">{t('configuration.general.sidebar.description')}</Form.Text>
@@ -118,18 +126,5 @@ class DeviceSettings extends React.PureComponent {
     );
   }
 }
-
-DeviceSettings.propTypes = {
-  device: PropTypes.string.isRequired,
-  dpi: PropTypes.number.isRequired,
-  pageSize: PropTypes.array.isRequired,
-  fontFamily: PropTypes.string.isRequired,
-  isLeftHanded: PropTypes.bool.isRequired,
-  sidebarPosition: PropTypes.string.isRequired,
-  sidebarOffset: PropTypes.number.isRequired,
-  onChange: PropTypes.func.isRequired,
-  onSidebarToggle: PropTypes.func.isRequired,
-  t: PropTypes.func.isRequired,
-};
 
 export default withTranslation('app')(DeviceSettings);

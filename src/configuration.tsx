@@ -1,7 +1,6 @@
 import dayjs from 'dayjs/esm';
 import { saveAs } from 'file-saver';
 import i18n, { changeLanguage } from 'i18next';
-import PropTypes from 'prop-types';
 import React from 'react';
 import Accordion from 'react-bootstrap/Accordion';
 import Button from 'react-bootstrap/Button';
@@ -11,7 +10,7 @@ import Form from 'react-bootstrap/Form';
 import Row from 'react-bootstrap/Row';
 import Spinner from 'react-bootstrap/Spinner';
 import Stack from 'react-bootstrap/Stack';
-import { withTranslation } from 'react-i18next';
+import { type WithTranslation, withTranslation } from 'react-i18next';
 
 import PdfProgress from '~/components/pdf-progress';
 import PreviewColumn from '~/components/preview-column';
@@ -25,20 +24,58 @@ import LineSettings from '~/configuration-form/line-settings';
 import PasswordSettings from '~/configuration-form/password-settings';
 import SpecialDates from '~/configuration-form/special-dates';
 import ToggleSection from '~/configuration-form/toggle-section';
+import type {
+  DatasetEventHandler,
+  DayItineraryHandlers,
+  FieldChangeHandler,
+  ListDragEnd,
+  ListHandlers,
+  ToggleHandler,
+  ValueEventHandler,
+} from '~/configuration-form/types';
 import { CUSTOM, getPageProperties, getSidebarOffset } from '~/lib/device-utils';
+import type { Identified, WithOptionalId } from '~/lib/id-utils';
 import { ITINERARY_NO_PREFIX } from '~/lib/itinerary-prefixes';
-import { parseItineraryProperty } from '~/lib/itinerary-utils';
+import { type ItineraryItem, type ItineraryType, parseItineraryProperty } from '~/lib/itinerary-utils';
 import { addItem, cloneItems, moveItem, removeItem, updateItem } from '~/lib/list-utils';
-import { createPdfGenerator } from '~/lib/pdf-generator';
+import { createPdfGenerator, type PasswordOptions, type PdfWorkerRequest } from '~/lib/pdf-generator';
 import { isHorizontalSidebar, SIDEBAR_LEFT, SIDEBAR_RIGHT } from '~/lib/sidebar-utils';
-import PdfConfig, { hydrateFromObject } from '~/pdf/config';
+import type { SpecialDate } from '~/lib/special-dates-utils';
+import type PdfConfig from '~/pdf/config';
+import { byDayOfWeek, type ConfigFields, type DayItinerary, pickConfigFields } from '~/pdf/config';
 
 import 'bootstrap/dist/css/bootstrap.min.css';
 import '~/theme.css';
 import './app.css';
 
-class Configuration extends React.PureComponent {
-  state = {
+type ListField =
+  | 'habits'
+  | 'todos'
+  | 'yearNotesItinerary'
+  | 'monthItinerary'
+  | 'weekRetrospectiveItinerary'
+  | 'specialDates';
+
+type ToggleField =
+  | 'isYearNotesEnabled'
+  | 'isMonthOverviewEnabled'
+  | 'isWeekOverviewEnabled'
+  | 'isWeekRetrospectiveEnabled';
+
+interface ConfigurationProps extends WithTranslation {
+  initialState: PdfConfig;
+}
+
+interface ConfigurationState extends ConfigFields, PasswordOptions {
+  isGeneratingPdf: boolean;
+  isGeneratingPreview: boolean;
+  blobUrl: string | null;
+  lastPreviewTime: number;
+  lastFullTime: number | null;
+}
+
+class Configuration extends React.PureComponent<ConfigurationProps, ConfigurationState> {
+  state: ConfigurationState = {
     isGeneratingPdf: false,
     isGeneratingPreview: false,
     blobUrl: null,
@@ -46,10 +83,15 @@ class Configuration extends React.PureComponent {
     lastFullTime: null,
     password: '',
     isPasswordEnabledInPreview: true,
-    ...hydrateFromObject(this.props.initialState),
+    ...pickConfigFields(this.props.initialState),
   };
 
-  constructor(props) {
+  pdfGenerator: ReturnType<typeof createPdfGenerator>;
+  itemHandlers: ListHandlers;
+  itineraryHandlers: ListHandlers;
+  dayItineraryHandlers: DayItineraryHandlers;
+
+  constructor(props: ConfigurationProps) {
     super(props);
 
     this.pdfGenerator = createPdfGenerator();
@@ -84,7 +126,7 @@ class Configuration extends React.PureComponent {
     i18n.off('languageChanged', this.handleLanguageChange);
   }
 
-  componentDidUpdate(_prevProps, prevState) {
+  componentDidUpdate(_prevProps: ConfigurationProps, prevState: ConfigurationState) {
     if (prevState.blobUrl && prevState.blobUrl !== this.state.blobUrl) {
       // Each refresh generates a new blob - and it will be kept in the memory
       // until the window is refreshed/unloaded. To keep memory consumption low
@@ -94,19 +136,20 @@ class Configuration extends React.PureComponent {
     }
   }
 
-  updateList(field, updater) {
-    this.setState((prev) => ({ [field]: updater(prev[field]) }));
+  updateList(field: string | undefined, updater: (items: Identified[]) => Identified[]) {
+    const listField = field as ListField;
+    this.setState((prev) => ({ [listField]: updater(prev[listField]) }) as Pick<ConfigurationState, ListField>);
   }
 
-  updateDayItinerary(field, updater) {
+  updateDayItinerary(field: string | undefined, updater: (day: DayItinerary) => DayItinerary) {
     const index = Number(field);
     this.setState((prev) => ({
       dayItineraries: prev.dayItineraries.map((day, dayIndex) => (dayIndex === index ? updater(day) : day)),
     }));
   }
 
-  handleConfigChange = (newConfig, password) => {
-    this.setState({ ...hydrateFromObject(newConfig), ...(password && { password }) });
+  handleConfigChange = (newConfig: PdfConfig, password?: string) => {
+    this.setState((prev) => ({ ...pickConfigFields(newConfig), password: password || prev.password }));
     changeLanguage(newConfig.language);
   };
 
@@ -116,10 +159,11 @@ class Configuration extends React.PureComponent {
     });
   };
 
-  handleFieldChange = (event) => {
+  handleFieldChange: FieldChangeHandler = (event) => {
     let targetId = event.target.id;
 
-    let value = event.target.type !== 'checkbox' ? event.target.value : event.target.checked;
+    let value: unknown =
+      event.target.type !== 'checkbox' ? event.target.value : (event.target as HTMLInputElement).checked;
     if (event.target.type === 'number' || event.target.dataset.type === 'number') {
       value = Number(value);
     }
@@ -129,37 +173,36 @@ class Configuration extends React.PureComponent {
       targetId = 'pageSize';
     }
 
-    this.setState({ [targetId]: value });
+    this.setState({ [targetId]: value } as Pick<ConfigurationState, keyof ConfigFields>);
 
     switch (event.target.id) {
       case 'firstDayOfWeek':
-        this.handleFirstDayOfWeekChange(value);
+        this.handleFirstDayOfWeekChange(value as number);
         break;
 
       case 'device':
-        this.handleDeviceChange(value);
+        this.handleDeviceChange(value as string);
         break;
 
       case 'isLeftHanded':
-        this.handleLeftHandedChange(value);
+        this.handleLeftHandedChange(value as boolean);
         break;
     }
   };
 
-  handleDeviceChange = (device) => {
-    if (device !== CUSTOM) {
-      const { dpi, pageSize } = getPageProperties(device);
-      const newState = { dpi, pageSize };
-      if (this.isSidebarEnabled()) {
-        newState.sidebarOffset = getSidebarOffset(device);
-      }
-
-      this.setState(newState);
+  handleDeviceChange = (device: string) => {
+    if (device === CUSTOM) {
       return;
+    }
+
+    const { dpi, pageSize } = getPageProperties(device);
+    this.setState({ dpi, pageSize });
+    if (this.isSidebarEnabled()) {
+      this.setState({ sidebarOffset: getSidebarOffset(device) });
     }
   };
 
-  handleLeftHandedChange = (isLeftHanded) => {
+  handleLeftHandedChange = (isLeftHanded: boolean) => {
     if (!isHorizontalSidebar(this.state.sidebarPosition)) {
       return;
     }
@@ -169,7 +212,7 @@ class Configuration extends React.PureComponent {
     });
   };
 
-  handleSidebarToggle = (event) => {
+  handleSidebarToggle: ToggleHandler = (event) => {
     if (!event.target.checked) {
       this.setState({ sidebarOffset: 0 });
       return;
@@ -185,12 +228,12 @@ class Configuration extends React.PureComponent {
     return this.state.sidebarOffset > 0;
   }
 
-  handleFirstDayOfWeekChange = (newFirstDayOfWeek) => {
+  handleFirstDayOfWeekChange = (newFirstDayOfWeek: number) => {
     dayjs.updateLocale(i18n.language, {
       weekStart: newFirstDayOfWeek,
     });
 
-    const newFirstDayOfWeekIndex = this.state.dayItineraries.findIndex(this.isDayOfWeek(newFirstDayOfWeek));
+    const newFirstDayOfWeekIndex = this.state.dayItineraries.findIndex(byDayOfWeek(newFirstDayOfWeek));
     if (newFirstDayOfWeekIndex === -1) {
       return;
     }
@@ -203,15 +246,11 @@ class Configuration extends React.PureComponent {
     this.setState({ dayItineraries: dayItinerariesReordered });
   };
 
-  isDayOfWeek = (dayOfWeek) => {
-    return (item) => item.dayOfWeek === dayOfWeek;
+  handleToggle: ToggleHandler = (event) => {
+    this.setState({ [event.target.id]: event.target.checked } as Pick<ConfigurationState, ToggleField>);
   };
 
-  handleToggle = (event) => {
-    this.setState({ [event.target.id]: event.target.checked });
-  };
-
-  handleWeekendChange = (event) => {
+  handleWeekendChange: ToggleHandler = (event) => {
     const dayOfWeek = Number(event.target.dataset.index);
     const newWeekendDays = [...this.state.weekendDays];
     const indexInArray = newWeekendDays.indexOf(dayOfWeek);
@@ -226,39 +265,43 @@ class Configuration extends React.PureComponent {
     this.setState({ weekendDays: newWeekendDays });
   };
 
-  handleItemAdd = ({ currentTarget: { dataset } }) => {
+  handleItemAdd: DatasetEventHandler = ({ currentTarget: { dataset } }) => {
     this.updateList(dataset.field, (items) => addItem(items, ''));
   };
 
-  handleItineraryAdd = ({ currentTarget: { dataset } }) => {
+  handleItineraryAdd: DatasetEventHandler = ({ currentTarget: { dataset } }) => {
     this.updateList(dataset.field, (items) =>
-      addItem(items, { type: dataset.type, value: '', prefix: ITINERARY_NO_PREFIX }),
+      addItem(items as ItineraryItem[], {
+        type: dataset.type as ItineraryType,
+        value: '',
+        prefix: ITINERARY_NO_PREFIX,
+      }),
     );
   };
 
-  handleListChange = ({ currentTarget: { dataset, value } }) => {
+  handleListChange: ValueEventHandler = ({ currentTarget: { dataset, value } }) => {
     const { field, id, type, property = 'value' } = dataset;
     this.updateList(field, (items) =>
       updateItem(items, id, { [property]: parseItineraryProperty(type, property, value) }),
     );
   };
 
-  handleListRemove = ({ currentTarget: { dataset } }) => {
+  handleListRemove: DatasetEventHandler = ({ currentTarget: { dataset } }) => {
     this.updateList(dataset.field, (items) => removeItem(items, dataset.id));
   };
 
-  handleListDragEnd = ({ field, newId, oldId }) => {
+  handleListDragEnd = ({ field, newId, oldId }: ListDragEnd) => {
     this.updateList(field, (items) => moveItem(items, oldId, newId));
   };
 
-  handleDayItineraryAdd = ({ currentTarget: { dataset } }) => {
+  handleDayItineraryAdd: DatasetEventHandler = ({ currentTarget: { dataset } }) => {
     this.updateDayItinerary(dataset.field, (day) => ({
       ...day,
-      items: addItem(day.items, { type: dataset.type, value: '', prefix: ITINERARY_NO_PREFIX }),
+      items: addItem(day.items, { type: dataset.type as ItineraryType, value: '', prefix: ITINERARY_NO_PREFIX }),
     }));
   };
 
-  handleDayItineraryChange = ({ currentTarget: { dataset, value } }) => {
+  handleDayItineraryChange: ValueEventHandler = ({ currentTarget: { dataset, value } }) => {
     const { field, id, type, property = 'value' } = dataset;
     this.updateDayItinerary(field, (day) => ({
       ...day,
@@ -266,19 +309,19 @@ class Configuration extends React.PureComponent {
     }));
   };
 
-  handleDayItineraryRemove = ({ currentTarget: { dataset } }) => {
+  handleDayItineraryRemove: DatasetEventHandler = ({ currentTarget: { dataset } }) => {
     this.updateDayItinerary(dataset.field, (day) => ({ ...day, items: removeItem(day.items, dataset.id) }));
   };
 
-  handleDayItineraryDragEnd = ({ field, newId, oldId }) => {
+  handleDayItineraryDragEnd = ({ field, newId, oldId }: ListDragEnd) => {
     this.updateDayItinerary(field, (day) => ({ ...day, items: moveItem(day.items, oldId, newId) }));
   };
 
-  handleDayItineraryToggle = ({ target: { checked, id } }) => {
+  handleDayItineraryToggle: ToggleHandler = ({ target: { checked, id } }) => {
     this.updateDayItinerary(id.replace(DAY_ITINERARY_ID_PREFIX, ''), (day) => ({ ...day, isEnabled: checked }));
   };
 
-  handleDayItineraryCopy = ({ currentTarget: { dataset } }) => {
+  handleDayItineraryCopy: DatasetEventHandler = ({ currentTarget: { dataset } }) => {
     const sourceIndex = Number(dataset.field);
     this.setState((prev) => {
       const source = prev.dayItineraries[sourceIndex];
@@ -290,21 +333,21 @@ class Configuration extends React.PureComponent {
     });
   };
 
-  handleSpecialDateAdd = (newSpecialDate) => {
+  handleSpecialDateAdd = (newSpecialDate: WithOptionalId<SpecialDate>) => {
     this.updateList('specialDates', (items) => addItem(items, newSpecialDate));
   };
 
-  getWorkerMessage(isPreview) {
+  getWorkerMessage(isPreview: boolean): PdfWorkerRequest {
     return {
       isPreview,
       language: i18n.language,
       password: this.state.password,
       isPasswordEnabledInPreview: this.state.isPasswordEnabledInPreview,
-      ...hydrateFromObject(this.state),
+      ...pickConfigFields(this.state),
     };
   }
 
-  handlePreview = async (event) => {
+  handlePreview = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     this.setState({ isGeneratingPreview: true });
 
@@ -492,10 +535,5 @@ class Configuration extends React.PureComponent {
     );
   }
 }
-
-Configuration.propTypes = {
-  initialState: PropTypes.instanceOf(PdfConfig).isRequired,
-  t: PropTypes.func.isRequired,
-};
 
 export default withTranslation(['app'])(Configuration);

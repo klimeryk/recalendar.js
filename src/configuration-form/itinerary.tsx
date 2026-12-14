@@ -1,19 +1,37 @@
-import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import {
+  closestCenter,
+  DndContext,
+  type DragEndEvent,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import PropTypes from 'prop-types';
 import React from 'react';
 import Alert from 'react-bootstrap/Alert';
 import Button from 'react-bootstrap/Button';
 import ButtonGroup from 'react-bootstrap/ButtonGroup';
 import Stack from 'react-bootstrap/Stack';
 import { useTranslation } from 'react-i18next';
-import { ITINERARY_ITEM, ITINERARY_LINES, ITINERARY_NEW_PAGE } from '~/lib/itinerary-utils';
+import { ITINERARY_ITEM, ITINERARY_LINES, ITINERARY_NEW_PAGE, type ItineraryItem } from '~/lib/itinerary-utils';
 import SortableItineraryRow from './sortable-itinerary-row';
+import type { DatasetEventHandler, ListHandlers } from './types';
 
-function Itinerary(props) {
+interface ItineraryProps extends ListHandlers {
+  field: string;
+  itinerary: ItineraryItem[];
+  onCopy?: DatasetEventHandler;
+}
+
+function Itinerary(props: ItineraryProps) {
   const { t } = useTranslation('app');
 
-  function handleDragEnd(event) {
+  function handleDragEnd(event: DragEndEvent) {
+    if (!event.over) {
+      return;
+    }
+
     const oldId = event.active.id;
     const newId = event.over.id;
 
@@ -22,7 +40,7 @@ function Itinerary(props) {
     }
   }
 
-  function renderRow({ id, value, type, prefix }) {
+  function renderRow({ id, value, type, prefix }: ItineraryItem) {
     return (
       <SortableItineraryRow
         key={id}
@@ -79,15 +97,5 @@ function Itinerary(props) {
     </>
   );
 }
-
-Itinerary.propTypes = {
-  field: PropTypes.string.isRequired,
-  itinerary: PropTypes.array.isRequired,
-  onAdd: PropTypes.func.isRequired,
-  onChange: PropTypes.func.isRequired,
-  onCopy: PropTypes.func,
-  onDragEnd: PropTypes.func.isRequired,
-  onRemove: PropTypes.func.isRequired,
-};
 
 export default React.memo(Itinerary);

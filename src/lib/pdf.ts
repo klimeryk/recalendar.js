@@ -1,15 +1,47 @@
 // Copied from react-pdf/blob/@react-pdf/renderer@4.9.2/packages/renderer/src/index.js
 
 import FontStore from '@react-pdf/font';
-import layoutDocument from '@react-pdf/layout';
+import layoutWithoutFontStore, {
+  type DocumentNode,
+  type OnRenderProps,
+  type PageLayout,
+  type PageMode,
+  type SafeDocumentNode,
+} from '@react-pdf/layout';
 import renderPDF from '@react-pdf/render';
 import { createRenderer } from '@react-pdf/renderer';
 import PDFDocument from 'pdfkit';
+import type { ReactElement } from 'react';
+
+interface Container {
+  type: 'ROOT';
+  document: DocumentNode | null;
+}
+
+declare module '@react-pdf/renderer' {
+  function createRenderer(options: { onChange?: () => void }): {
+    createContainer(container: Container): unknown;
+    updateContainer(element: ReactElement | null, mountNode: unknown, parentComponent: null): void;
+  };
+}
+
+interface Attachment {
+  src: string;
+  options?: PDFKit.Mixins.PDFAttachmentOptions;
+}
+
+type PDFDocumentOptions = PDFKit.PDFDocumentOptions & { pageLayout?: PageLayout; pageMode?: PageMode };
+
+const layoutDocument: (document: DocumentNode, fontStore: FontStore) => Promise<SafeDocumentNode> =
+  layoutWithoutFontStore;
 
 const fontStore = new FontStore();
 
 class BlobPDFDocument extends PDFDocument {
-  push(chunk) {
+  declare chunks?: BlobPart[];
+  declare blob: Blob;
+
+  push(chunk: BlobPart | null) {
     this.chunks ??= [];
     if (chunk === null) {
       this.blob = new Blob(this.chunks, { type: 'application/pdf' });
@@ -21,13 +53,13 @@ class BlobPDFDocument extends PDFDocument {
 }
 
 // We must keep a single renderer instance, otherwise React will complain
-let renderer;
+let renderer: ReturnType<typeof createRenderer> | undefined;
 
 // The pdf instance acts as an event emitter for DOM usage.
 // We only want to trigger an update when PDF content changes
-const events = {};
+const events: Record<string, (() => void)[]> = {};
 
-const pdf = (initialValue, { attachments = [] }) => {
+const pdf = (initialValue: ReactElement | null, { attachments = [] }: { attachments?: Attachment[] }) => {
   const onChange = () => {
     const listeners = events.change?.slice() || [];
     for (let i = 0; i < listeners.length; i += 1) {
@@ -35,20 +67,24 @@ const pdf = (initialValue, { attachments = [] }) => {
     }
   };
 
-  const container = { type: 'ROOT', document: null };
+  const container: Container = { type: 'ROOT', document: null };
   renderer = renderer || createRenderer({ onChange });
-  const mountNode = renderer.createContainer(container);
+  const pdfRenderer = renderer;
+  const mountNode = pdfRenderer.createContainer(container);
 
-  const updateContainer = (doc) => {
-    renderer.updateContainer(doc, mountNode, null);
+  const updateContainer = (doc: ReactElement | null) => {
+    pdfRenderer.updateContainer(doc, mountNode, null);
   };
 
   if (initialValue) {
     updateContainer(initialValue);
   }
 
-  const render = async (compress = true, PDFDocumentClass = PDFDocument) => {
-    const props = container.document.props || {};
+  const render = async <T extends PDFKit.PDFDocument>(
+    compress: boolean,
+    PDFDocumentClass: new (options: PDFDocumentOptions) => T,
+  ) => {
+    const props = container.document!.props || {};
     const { pdfVersion, language, pageLayout, pageMode } = props;
 
     const ctx = new PDFDocumentClass({
@@ -65,14 +101,15 @@ const pdf = (initialValue, { attachments = [] }) => {
       ctx.file(src, options);
     });
 
-    const layout = await layoutDocument(container.document, fontStore);
+    const layout = await layoutDocument(container.document!, fontStore);
 
-    return renderPDF(ctx, layout);
+    renderPDF(ctx as unknown as Parameters<typeof renderPDF>[0], layout);
+    return ctx;
   };
 
-  const callOnRender = (params = {}) => {
-    if (container.document.props.onRender) {
-      container.document.props.onRender(params);
+  const callOnRender = (params: OnRenderProps = {}) => {
+    if (container.document!.props.onRender) {
+      container.document!.props.onRender(params);
     }
   };
 
@@ -84,17 +121,17 @@ const pdf = (initialValue, { attachments = [] }) => {
 
   const toBuffer = async () => {
     callOnRender();
-    return render();
+    return render(true, PDFDocument);
   };
 
-  const on = (event, listener) => {
+  const on = (event: string, listener: () => void) => {
     if (!events[event]) {
       events[event] = [];
     }
     events[event].push(listener);
   };
 
-  const removeListener = (event, listener) => {
+  const removeListener = (event: string, listener: () => void) => {
     if (!events[event]) {
       return;
     }

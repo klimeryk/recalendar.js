@@ -1,6 +1,10 @@
-import { SIDEBAR_BOTTOM, SIDEBAR_LEFT, SIDEBAR_RIGHT, SIDEBAR_TOP } from '~/lib/sidebar-utils';
+import type { Styles } from '@react-pdf/renderer';
 
-export function sidebarPadding({ sidebarPosition, sidebarOffset }) {
+import { SIDEBAR_BOTTOM, SIDEBAR_LEFT, SIDEBAR_RIGHT, SIDEBAR_TOP, type SidebarSettings } from '~/lib/sidebar-utils';
+
+export type Style = Styles[string];
+
+export function sidebarPadding({ sidebarPosition, sidebarOffset }: SidebarSettings) {
   return {
     paddingLeft: sidebarPosition === SIDEBAR_LEFT ? sidebarOffset : 0,
     paddingRight: sidebarPosition === SIDEBAR_RIGHT ? sidebarOffset : 0,
@@ -9,7 +13,7 @@ export function sidebarPadding({ sidebarPosition, sidebarOffset }) {
   };
 }
 
-export function pageStyle(config) {
+export function pageStyle(config: SidebarSettings): Style {
   return {
     flex: 1,
     width: '100%',
@@ -20,7 +24,7 @@ export function pageStyle(config) {
   };
 }
 
-export const content = {
+export const content: Style = {
   flex: 1,
   flexGrow: 1,
   borderTop: '1 solid black',

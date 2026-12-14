@@ -1,6 +1,13 @@
-import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core';
+import {
+  closestCenter,
+  DndContext,
+  type DragEndEvent,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+} from '@dnd-kit/core';
 import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import PropTypes from 'prop-types';
 import React from 'react';
 import Accordion from 'react-bootstrap/Accordion';
 import Alert from 'react-bootstrap/Alert';
@@ -8,9 +15,17 @@ import Button from 'react-bootstrap/Button';
 import Stack from 'react-bootstrap/Stack';
 import { useTranslation } from 'react-i18next';
 
+import type { ListItem } from '~/pdf/config';
 import SortableItem from './sortable-item';
+import type { ListHandlers } from './types';
 
-function ItemsList(props) {
+interface ItemsListProps extends ListHandlers {
+  field: string;
+  items: ListItem[];
+  title: string;
+}
+
+function ItemsList(props: ItemsListProps) {
   const { t } = useTranslation('app');
 
   const sensors = useSensors(
@@ -20,7 +35,11 @@ function ItemsList(props) {
     }),
   );
 
-  function handleDragEnd(event) {
+  function handleDragEnd(event: DragEndEvent) {
+    if (!event.over) {
+      return;
+    }
+
     const oldId = event.active.id;
     const newId = event.over.id;
 
@@ -29,7 +48,7 @@ function ItemsList(props) {
     }
   }
 
-  function renderItem({ id, value }) {
+  function renderItem({ id, value }: ListItem) {
     const { field, onChange, onRemove } = props;
     return <SortableItem key={id} id={id} value={value} onChange={onChange} onRemove={onRemove} field={field} />;
   }
@@ -60,15 +79,5 @@ function ItemsList(props) {
     </Accordion.Item>
   );
 }
-
-ItemsList.propTypes = {
-  field: PropTypes.string.isRequired,
-  items: PropTypes.array.isRequired,
-  onAdd: PropTypes.func.isRequired,
-  onChange: PropTypes.func.isRequired,
-  onDragEnd: PropTypes.func.isRequired,
-  onRemove: PropTypes.func.isRequired,
-  title: PropTypes.string.isRequired,
-};
 
 export default React.memo(ItemsList);

@@ -1,14 +1,24 @@
-import PropTypes from 'prop-types';
 import React from 'react';
 import Alert from 'react-bootstrap/Alert';
 import Button from 'react-bootstrap/Button';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import InputGroup from 'react-bootstrap/InputGroup';
-import { withTranslation } from 'react-i18next';
+import { type WithTranslation, withTranslation } from 'react-i18next';
 
-class PasswordSettings extends React.PureComponent {
-  state = {
+import type { PasswordOptions } from '~/lib/pdf-generator';
+import type { FieldChangeHandler } from './types';
+
+interface PasswordSettingsProps extends WithTranslation, PasswordOptions {
+  onChange: FieldChangeHandler;
+}
+
+interface PasswordSettingsState {
+  isPasswordVisible: boolean;
+}
+
+class PasswordSettings extends React.PureComponent<PasswordSettingsProps, PasswordSettingsState> {
+  state: PasswordSettingsState = {
     isPasswordVisible: false,
   };
 
@@ -52,7 +62,6 @@ class PasswordSettings extends React.PureComponent {
                 label={t('configuration.general.password.preview.label')}
                 type="checkbox"
                 checked={isPasswordEnabledInPreview}
-                value={isPasswordEnabledInPreview}
                 onChange={onChange}
               />
               <Form.Text className="text-muted">{t('configuration.general.password.preview.description')}</Form.Text>
@@ -63,12 +72,5 @@ class PasswordSettings extends React.PureComponent {
     );
   }
 }
-
-PasswordSettings.propTypes = {
-  password: PropTypes.string.isRequired,
-  isPasswordEnabledInPreview: PropTypes.bool.isRequired,
-  onChange: PropTypes.func.isRequired,
-  t: PropTypes.func.isRequired,
-};
 
 export default withTranslation('app')(PasswordSettings);

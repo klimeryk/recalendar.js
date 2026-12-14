@@ -1,17 +1,23 @@
 import React from 'react';
-import { withTranslation } from 'react-i18next';
+import { type WithTranslation, withTranslation } from 'react-i18next';
 
 import Configuration from '~/configuration';
 import Navigation from '~/navigation';
 import PdfConfig from '~/pdf/config';
 
-class Loader extends React.Component {
+interface LoaderState {
+  config?: PdfConfig;
+}
+
+class Loader extends React.Component<WithTranslation, LoaderState> {
+  state: LoaderState = {};
+
   componentDidMount() {
     this.setState({ config: new PdfConfig() });
   }
 
   render() {
-    if (!this.state?.config) {
+    if (!this.state.config) {
       return null;
     }
 

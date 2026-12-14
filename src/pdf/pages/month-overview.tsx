@@ -1,17 +1,17 @@
-import { Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
-import dayjs from 'dayjs/esm';
-import PropTypes from 'prop-types';
+import { Link, Page, StyleSheet, type Styles, Text, View } from '@react-pdf/renderer';
+import type { Dayjs } from 'dayjs/esm';
 import React from 'react';
-import { withTranslation } from 'react-i18next';
+import { type WithTranslation, withTranslation } from 'react-i18next';
 
 import { getWeekendDays } from '~/lib/date';
 import { getPageSizeInPoints } from '~/lib/device-utils';
 import { getHorizontalSidebarOffset } from '~/lib/sidebar-utils';
 import Itinerary from '~/pdf/components/itinerary';
 import MiniCalendar, { HIGHLIGHT_NONE } from '~/pdf/components/mini-calendar';
-import PdfConfig from '~/pdf/config';
+import type { ListItem } from '~/pdf/config';
 import { dayPageLink, monthOverviewLink } from '~/pdf/lib/links';
-import { pageStyle } from '~/pdf/styles';
+import { pageStyle, type Style } from '~/pdf/styles';
+import type { PdfPageProps } from '~/pdf/types';
 import { splitItemsByPages } from '~/pdf/utils';
 
 const DAYS_IN_LONGEST_MONTH = 31;
@@ -20,8 +20,12 @@ const MIN_HABIT_SQUARE_WIDTH = 4;
 const MIN_HABIT_COLUMN_WIDTH = 40;
 const MAX_HABIT_COLUMN_WIDTH = 150;
 
-class MonthOverviewPage extends React.Component {
-  constructor(props) {
+type MonthOverviewPageProps = WithTranslation & PdfPageProps;
+
+class MonthOverviewPage extends React.Component<MonthOverviewPageProps> {
+  styles: Styles;
+
+  constructor(props: MonthOverviewPageProps) {
     super(props);
 
     const { config } = props;
@@ -32,104 +36,102 @@ class MonthOverviewPage extends React.Component {
       Math.min(MAX_HABIT_SQUARE_WIDTH, Math.floor((availableWidth - MIN_HABIT_COLUMN_WIDTH) / DAYS_IN_LONGEST_MONTH)),
     );
 
-    const stylesObject = Object.assign(
-      {
-        content: {
-          flex: 1,
-          flexGrow: 1,
-        },
-        header: {
-          flexGrow: 0,
-          flexDirection: 'row',
-          borderBottom: '1 solid black',
-        },
-        meta: {
-          flexGrow: 1,
-          flexDirection: 'column',
-          borderRight: '1 solid black',
-          justifyContent: 'center',
-        },
-        title: {
-          textTransform: 'uppercase',
-          color: 'black',
-          padding: '10 5',
-          fontSize: 35,
-          fontWeight: 'bold',
-          marginLeft: 'auto',
-        },
-        habitsTable: {
-          flexGrow: 0,
-          flexDirection: 'column',
-          fontSize: 8,
-        },
-        habitsHeader: {
-          flexDirection: 'row',
-          alignItems: 'center',
-        },
-        habitsTitle: {
-          fontWeight: 'normal',
-        },
-        habitLabel: {
-          textAlign: 'center',
-          maxLines: 1,
-          textOverflow: 'ellipsis',
-          paddingHorizontal: 1,
-        },
-        habitDay: {
-          fontSize: 8,
-          flexDirection: 'column',
-          borderRight: '1 solid #AAA',
-          borderBottom: '1 solid #AAA',
-          justifyContent: 'center',
-          alignItems: 'center',
-          textAlign: 'center',
-          textDecoration: 'none',
-          color: 'black',
-          width: habitSquareWidth,
-          height: habitSquareWidth,
-          flexGrow: 0,
-          flexShrink: 0,
-        },
-        habitDayDate: {
-          fontWeight: 'bold',
-          position: 'relative',
-          top: -1,
-        },
-        habitDayOfWeek: {
-          fontSize: 6,
-          textAlign: 'center',
-          position: 'relative',
-          top: -1,
-        },
-        habitRow: {
-          flexDirection: 'row',
-        },
-        habitContainer: {
-          justifyContent: 'center',
-          height: habitSquareWidth,
-          borderRight: '1 solid #AAA',
-          borderBottom: '1 solid #AAA',
-          flexGrow: 1,
-          flexShrink: 1,
-          flexBasis: MIN_HABIT_COLUMN_WIDTH,
-          maxWidth: MAX_HABIT_COLUMN_WIDTH,
-          fontWeight: 'bold',
-        },
-        habitSquare: {
-          height: habitSquareWidth,
-          width: habitSquareWidth,
-          flexGrow: 0,
-          flexShrink: 0,
-          borderRight: '1 solid #AAA',
-          borderBottom: '1 solid #AAA',
-          textDecoration: 'none',
-        },
-        weekendDay: {
-          backgroundColor: '#EEE',
-        },
+    const stylesObject: Styles = {
+      content: {
+        flex: 1,
+        flexGrow: 1,
       },
-      { page: pageStyle(props.config) },
-    );
+      header: {
+        flexGrow: 0,
+        flexDirection: 'row',
+        borderBottom: '1 solid black',
+      },
+      meta: {
+        flexGrow: 1,
+        flexDirection: 'column',
+        borderRight: '1 solid black',
+        justifyContent: 'center',
+      },
+      title: {
+        textTransform: 'uppercase',
+        color: 'black',
+        padding: '10 5',
+        fontSize: 35,
+        fontWeight: 'bold',
+        marginLeft: 'auto',
+      },
+      habitsTable: {
+        flexGrow: 0,
+        flexDirection: 'column',
+        fontSize: 8,
+      },
+      habitsHeader: {
+        flexDirection: 'row',
+        alignItems: 'center',
+      },
+      habitsTitle: {
+        fontWeight: 'normal',
+      },
+      habitLabel: {
+        textAlign: 'center',
+        maxLines: 1,
+        textOverflow: 'ellipsis',
+        paddingHorizontal: 1,
+      },
+      habitDay: {
+        fontSize: 8,
+        flexDirection: 'column',
+        borderRight: '1 solid #AAA',
+        borderBottom: '1 solid #AAA',
+        justifyContent: 'center',
+        alignItems: 'center',
+        textAlign: 'center',
+        textDecoration: 'none',
+        color: 'black',
+        width: habitSquareWidth,
+        height: habitSquareWidth,
+        flexGrow: 0,
+        flexShrink: 0,
+      },
+      habitDayDate: {
+        fontWeight: 'bold',
+        position: 'relative',
+        top: -1,
+      },
+      habitDayOfWeek: {
+        fontSize: 6,
+        textAlign: 'center',
+        position: 'relative',
+        top: -1,
+      },
+      habitRow: {
+        flexDirection: 'row',
+      },
+      habitContainer: {
+        justifyContent: 'center',
+        height: habitSquareWidth,
+        borderRight: '1 solid #AAA',
+        borderBottom: '1 solid #AAA',
+        flexGrow: 1,
+        flexShrink: 1,
+        flexBasis: MIN_HABIT_COLUMN_WIDTH,
+        maxWidth: MAX_HABIT_COLUMN_WIDTH,
+        fontWeight: 'bold',
+      },
+      habitSquare: {
+        height: habitSquareWidth,
+        width: habitSquareWidth,
+        flexGrow: 0,
+        flexShrink: 0,
+        borderRight: '1 solid #AAA',
+        borderBottom: '1 solid #AAA',
+        textDecoration: 'none',
+      },
+      weekendDay: {
+        backgroundColor: '#EEE',
+      },
+      page: pageStyle(props.config),
+    };
 
     if (this.props.config.isLeftHanded) {
       stylesObject.header.flexDirection = 'row-reverse';
@@ -161,7 +163,7 @@ class MonthOverviewPage extends React.Component {
     const { date, t } = this.props;
     let currentDate = date.startOf('month');
     const endOfMonth = date.endOf('month');
-    const days = [];
+    const days: React.ReactElement[] = [];
     while (currentDate.isBefore(endOfMonth)) {
       days.push(this.renderDay(currentDate));
       currentDate = currentDate.add(1, 'day');
@@ -177,7 +179,7 @@ class MonthOverviewPage extends React.Component {
     );
   }
 
-  renderDay(day) {
+  renderDay(day: Dayjs) {
     return (
       <Link key={day.unix()} src={'#' + dayPageLink(day, this.props.config)} style={this.styles.habitDay}>
         <Text style={this.styles.habitDayDate}>{day.format('D')}</Text>
@@ -186,7 +188,7 @@ class MonthOverviewPage extends React.Component {
     );
   }
 
-  renderHabit = ({ id, value }) => {
+  renderHabit = ({ id, value }: ListItem) => {
     return (
       <View key={id} style={this.styles.habitRow}>
         <View style={this.styles.habitContainer}>
@@ -204,7 +206,7 @@ class MonthOverviewPage extends React.Component {
     const endOfMonth = this.props.date.endOf('month');
     const squares = [];
     while (currentDate.isBefore(endOfMonth)) {
-      const styles = [this.styles.habitSquare];
+      const styles: Style[] = [this.styles.habitSquare];
       if (weekendDays.includes(currentDate.day())) {
         styles.push(this.styles.weekendDay);
       }
@@ -246,11 +248,5 @@ class MonthOverviewPage extends React.Component {
     );
   }
 }
-
-MonthOverviewPage.propTypes = {
-  config: PropTypes.instanceOf(PdfConfig).isRequired,
-  date: PropTypes.instanceOf(dayjs).isRequired,
-  t: PropTypes.func.isRequired,
-};
 
 export default withTranslation('pdf')(MonthOverviewPage);

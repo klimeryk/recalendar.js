@@ -1,20 +1,28 @@
-import { Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
-import dayjs from 'dayjs/esm';
-import PropTypes from 'prop-types';
+import { Link, Page, StyleSheet, type Styles, Text, View } from '@react-pdf/renderer';
+import type { Dayjs } from 'dayjs/esm';
 import React from 'react';
 
 import { getPageSizeInPoints } from '~/lib/device-utils';
 import { getHorizontalSidebarOffset } from '~/lib/sidebar-utils';
 import MiniCalendar, { HIGHLIGHT_NONE, MINI_CALENDAR_WIDTH } from '~/pdf/components/mini-calendar';
-import PdfConfig from '~/pdf/config';
+import type PdfConfig from '~/pdf/config';
 import { yearNotesLink, yearOverviewLink } from '~/pdf/lib/links';
-import { sidebarPadding } from '~/pdf/styles';
+import { type Style, sidebarPadding } from '~/pdf/styles';
 
 const PAGE_VERTICAL_MARGIN = 5;
 const ROW_GAP = 1;
 
-class YearOverviewPage extends React.Component {
-  constructor(props) {
+interface YearOverviewPageProps {
+  config: PdfConfig;
+  endDate: Dayjs;
+  startDate: Dayjs;
+}
+
+class YearOverviewPage extends React.Component<YearOverviewPageProps> {
+  columns: number;
+  styles: Styles;
+
+  constructor(props: YearOverviewPageProps) {
     super(props);
 
     const { config } = props;
@@ -66,10 +74,10 @@ class YearOverviewPage extends React.Component {
 
   renderCalendars() {
     const { startDate, endDate, config } = this.props;
-    const rows = [];
+    const rows: React.ReactElement[] = [];
     let currentDate = startDate;
     while (currentDate.isBefore(endDate)) {
-      const calendars = [];
+      const calendars: React.ReactElement[] = [];
       const rowKey = currentDate.unix();
       while (calendars.length < this.columns && currentDate.isBefore(endDate)) {
         calendars.push(
@@ -96,7 +104,7 @@ class YearOverviewPage extends React.Component {
     return startDate.month() === 0 && lastMonth.month() === 11 && startDate.year() === lastMonth.year();
   }
 
-  renderTitlePart(title, date, style) {
+  renderTitlePart(title: string, date: Dayjs, style: Style) {
     if (!this.props.config.isYearNotesEnabled) {
       return <Text style={style}>{title}</Text>;
     }
@@ -134,11 +142,5 @@ class YearOverviewPage extends React.Component {
     );
   }
 }
-
-YearOverviewPage.propTypes = {
-  config: PropTypes.instanceOf(PdfConfig).isRequired,
-  endDate: PropTypes.instanceOf(dayjs).isRequired,
-  startDate: PropTypes.instanceOf(dayjs).isRequired,
-};
 
 export default YearOverviewPage;

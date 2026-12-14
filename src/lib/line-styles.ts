@@ -3,7 +3,9 @@ export const GRID = 'grid';
 export const DOT_GRID = 'dot_grid';
 export const BLANK = 'blank';
 
-export const LINE_STYLES = [LINED, GRID, DOT_GRID, BLANK];
+export const LINE_STYLES = [LINED, GRID, DOT_GRID, BLANK] as const;
+
+export type LineStyle = (typeof LINE_STYLES)[number];
 
 export const DEFAULT_LINE_HEIGHT_PIXELS = 20;
 export const DEFAULT_LINE_OPACITY = 33;
@@ -16,12 +18,41 @@ const MAX_DOT_DIAMETER = 3;
 const STROKE_WIDTH = 1;
 const DOT_GRID_SLACK = 0.5;
 
-function toPositiveNumber(value, fallback) {
+export interface LineStyleSettings {
+  lineStyle: LineStyle;
+  lineHeightPixels: number;
+  lineSpacingPixels: number;
+  lineOpacity: number;
+}
+
+export interface LineRuleSegment {
+  width: number;
+  y: number;
+}
+
+export interface LineMarks {
+  width: number;
+  y: number;
+  offset: number;
+  spacing: number;
+  dash: [number, number];
+  linecap?: 'round';
+  limit: number;
+}
+
+export interface LineStroke {
+  color: string;
+  height: number;
+  rule?: LineRuleSegment;
+  marks?: LineMarks;
+}
+
+function toPositiveNumber(value: unknown, fallback: number) {
   const number = Number(value);
   return Number.isFinite(number) && number > 0 ? number : fallback;
 }
 
-function toGray(lineOpacity) {
+function toGray(lineOpacity: number) {
   const opacity = Number.isFinite(Number(lineOpacity))
     ? Math.min(Math.max(Number(lineOpacity), 0), 100)
     : DEFAULT_LINE_OPACITY;
@@ -31,20 +62,29 @@ function toGray(lineOpacity) {
   return `#${channel}${channel}${channel}`;
 }
 
-export function normalizeLineStyle(lineStyle) {
-  return LINE_STYLES.includes(lineStyle) ? lineStyle : LINED;
+function isLineStyle(lineStyle: unknown): lineStyle is LineStyle {
+  return (LINE_STYLES as readonly unknown[]).includes(lineStyle);
 }
 
-export function getDotDiameter(lineHeightPixels) {
+export function normalizeLineStyle(lineStyle: unknown): LineStyle {
+  return isLineStyle(lineStyle) ? lineStyle : LINED;
+}
+
+export function getDotDiameter(lineHeightPixels: number) {
   const scale = toPositiveNumber(lineHeightPixels, DEFAULT_LINE_HEIGHT_PIXELS) / DEFAULT_LINE_HEIGHT_PIXELS;
   return Math.min(Math.max(DOT_DIAMETER * scale, MIN_DOT_DIAMETER), MAX_DOT_DIAMETER);
 }
 
-export function getLineSpacing(lineHeightPixels, lineSpacingPixels) {
+export function getLineSpacing(lineHeightPixels: number, lineSpacingPixels: number) {
   return toPositiveNumber(lineSpacingPixels, toPositiveNumber(lineHeightPixels, DEFAULT_LINE_HEIGHT_PIXELS));
 }
 
-export function getLineStroke({ lineStyle, lineHeightPixels, lineSpacingPixels, lineOpacity }) {
+export function getLineStroke({
+  lineStyle,
+  lineHeightPixels,
+  lineSpacingPixels,
+  lineOpacity,
+}: LineStyleSettings): LineStroke | null {
   const style = normalizeLineStyle(lineStyle);
   const opacity = Number.isFinite(Number(lineOpacity)) ? Number(lineOpacity) : DEFAULT_LINE_OPACITY;
   if (style === BLANK || opacity <= 0) {

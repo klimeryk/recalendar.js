@@ -8,6 +8,13 @@ export const CUSTOM = 'Custom';
 
 const POINTS_PER_INCH = 72;
 
+export type PageSize = [number, number];
+
+export interface PageProperties {
+  dpi: number;
+  pageSize: PageSize;
+}
+
 export const DEFAULT_SIDEBAR_OFFSET = 30;
 const REMARKABLE_SIDEBAR_OFFSET = 31;
 
@@ -21,7 +28,7 @@ export const AVAILABLE_DEVICES = [
   CUSTOM,
 ];
 
-export function getPageProperties(device) {
+export function getPageProperties(device: string): PageProperties {
   switch (device) {
     case REMARKABLE_PAPER_PRO:
       return {
@@ -57,7 +64,7 @@ export function getPageProperties(device) {
   }
 }
 
-export function getSidebarOffset(device) {
+export function getSidebarOffset(device: string) {
   switch (device) {
     case REMARKABLE:
     case REMARKABLE_PAPER_PRO:
@@ -69,6 +76,6 @@ export function getSidebarOffset(device) {
   }
 }
 
-export function getPageSizeInPoints({ pageSize, dpi }) {
+export function getPageSizeInPoints({ pageSize, dpi }: PageProperties): PageSize {
   return [(pageSize[0] * POINTS_PER_INCH) / dpi, (pageSize[1] * POINTS_PER_INCH) / dpi];
 }

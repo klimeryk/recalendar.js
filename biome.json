@@ -64,9 +64,6 @@
   "javascript": {
     "formatter": {
       "quoteStyle": "single"
-    },
-    "parser": {
-      "jsxEverywhere": false
     }
   },
   "json": {

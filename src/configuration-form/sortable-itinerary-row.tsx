@@ -1,6 +1,5 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import PropTypes from 'prop-types';
 import React from 'react';
 import Button from 'react-bootstrap/Button';
 import Dropdown from 'react-bootstrap/Dropdown';
@@ -14,11 +13,22 @@ import { Trans, useTranslation } from 'react-i18next';
 
 import PrefixIcon from '~/components/prefix-icon';
 import { ITINERARY_PREFIXES, normalizePrefix } from '~/lib/itinerary-prefixes';
-import { ITINERARY_ITEM, ITINERARY_LINES, ITINERARY_NEW_PAGE } from '~/lib/itinerary-utils';
+import { ITINERARY_ITEM, ITINERARY_LINES, ITINERARY_NEW_PAGE, type ItineraryType } from '~/lib/itinerary-utils';
+import type { DatasetEventHandler, ValueEventHandler } from './types';
 
 const DATE_FORMATS_URL = 'https://day.js.org/docs/en/display/format#list-of-all-available-formats';
 
-function SortableItineraryRow(props) {
+interface SortableItineraryRowProps {
+  field: string;
+  id: string;
+  onChange: ValueEventHandler;
+  onRemove: DatasetEventHandler;
+  prefix?: string;
+  type: ItineraryType;
+  value: string | number;
+}
+
+function SortableItineraryRow(props: SortableItineraryRowProps) {
   const { t } = useTranslation('app');
   const { id, type, value, field, onChange } = props;
   const prefix = normalizePrefix(props.prefix);
@@ -31,7 +41,7 @@ function SortableItineraryRow(props) {
 
   const reorderLabel = t('configuration.items-list.button.reorder');
 
-  function prefixLabel(option) {
+  function prefixLabel(option: string) {
     return option ? t(`configuration.itinerary.prefix.icon.${option}`) : t('configuration.itinerary.prefix.none');
   }
 
@@ -52,7 +62,7 @@ function SortableItineraryRow(props) {
               key={option || 'none'}
               value={option}
               active={option === prefix}
-              onClick={onChange}
+              onClick={onChange as unknown as React.MouseEventHandler<HTMLElement>}
               data-id={id}
               data-type={type}
               data-field={field}
@@ -199,15 +209,5 @@ function SortableItineraryRow(props) {
     </Stack>
   );
 }
-
-SortableItineraryRow.propTypes = {
-  field: PropTypes.string.isRequired,
-  id: PropTypes.string.isRequired,
-  onChange: PropTypes.func.isRequired,
-  onRemove: PropTypes.func.isRequired,
-  prefix: PropTypes.string,
-  type: PropTypes.string.isRequired,
-  value: PropTypes.oneOfType([PropTypes.string, PropTypes.number]).isRequired,
-};
 
 export default React.memo(SortableItineraryRow);

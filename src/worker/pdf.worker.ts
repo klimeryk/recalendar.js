@@ -8,7 +8,8 @@ import { getFullySupportedLocales, handleLanguageChange, i18nConfiguration } fro
 import { utf8ToBase64 } from '~/lib/base64';
 import { encryptPdf } from '~/lib/encryption';
 import { Font, pdf } from '~/lib/pdf';
-import PdfConfig, { CONFIG_CURRENT_VERSION, CONFIG_FILE, hydrateFromObject } from '~/pdf/config';
+import type { PdfWorkerRequest, PdfWorkerResponse } from '~/lib/pdf-generator';
+import PdfConfig, { CONFIG_CURRENT_VERSION, CONFIG_FILE, type ConfigFields, pickConfigFields } from '~/pdf/config';
 import { AVAILABLE_FONTS, getCJKFontDefinition, getFontDefinition } from '~/pdf/lib/fonts';
 import RecalendarPdf from '~/pdf/recalendar';
 import '~/config/dayjs';
@@ -25,13 +26,13 @@ i18n
     resources,
   });
 
-function encodeConfig(data) {
+function encodeConfig(data: ConfigFields) {
   const dataWithVersion = Object.assign({ version: CONFIG_CURRENT_VERSION }, data);
   return 'data:text/plain;base64,' + utf8ToBase64(JSON.stringify(dataWithVersion));
 }
 
 // Effectively disables hyphenation
-function hyphenationCallback(word) {
+function hyphenationCallback(word: string) {
   return [word];
 }
 
@@ -43,8 +44,8 @@ Font.registerEmojiSource({
   url: 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/72x72/',
 });
 
-self.onmessage = ({ data }) => {
-  const config = new PdfConfig(hydrateFromObject(data));
+self.onmessage = ({ data }: MessageEvent<PdfWorkerRequest>) => {
+  const config = new PdfConfig(pickConfigFields(data));
 
   const { firstDayOfWeek, language, isPreview, password, isPasswordEnabledInPreview } = data;
   config.isPreview = isPreview;
@@ -57,7 +58,7 @@ self.onmessage = ({ data }) => {
   const instance = pdf(document, {
     attachments: [
       {
-        src: encodeConfig(hydrateFromObject(data)),
+        src: encodeConfig(pickConfigFields(data)),
         options: {
           name: CONFIG_FILE,
           type: 'application/json',
@@ -68,6 +69,7 @@ self.onmessage = ({ data }) => {
   });
   instance.toBlob().then(async (blob) => {
     instance.updateContainer(null);
-    self.postMessage({ blob: userPassword ? await encryptPdf(blob, userPassword) : blob });
+    const response: PdfWorkerResponse = { blob: userPassword ? await encryptPdf(blob, userPassword) : blob };
+    self.postMessage(response);
   });
 };

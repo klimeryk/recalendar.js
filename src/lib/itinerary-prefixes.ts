@@ -1,7 +1,10 @@
 export const ITINERARY_NO_PREFIX = '';
 
+export type IconTag = 'rect' | 'path' | 'circle';
+type IconNode = [IconTag, Record<string, string | number>];
+
 // Lucide icons (https://lucide.dev/icons, ISC licensed)
-export const ITINERARY_PREFIX_ICONS = {
+const ITINERARY_PREFIX_ICONS = {
   square: [['rect', { width: 18, height: 18, x: 3, y: 3, rx: 2 }]],
   'square-check-big': [
     ['path', { d: 'M21 10.656V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12.344' }],
@@ -33,27 +36,34 @@ export const ITINERARY_PREFIX_ICONS = {
       },
     ],
   ],
-};
+} satisfies Record<string, IconNode[]>;
+
+type IconPrefix = keyof typeof ITINERARY_PREFIX_ICONS;
+
+export type ItineraryPrefix = typeof ITINERARY_NO_PREFIX | IconPrefix;
 
 export const ITINERARY_PREFIX_ICON_ATTRIBUTES = {
   fill: 'none',
   strokeWidth: 2,
   strokeLinecap: 'round',
   strokeLinejoin: 'round',
-};
+} as const;
 
 export const ITINERARY_PREFIX_VIEW_BOX = '0 0 24 24';
 
-export const ITINERARY_PREFIXES = [ITINERARY_NO_PREFIX, ...Object.keys(ITINERARY_PREFIX_ICONS)];
+export const ITINERARY_PREFIXES: ItineraryPrefix[] = [
+  ITINERARY_NO_PREFIX,
+  ...(Object.keys(ITINERARY_PREFIX_ICONS) as IconPrefix[]),
+];
 
-export function getPrefixIcon(prefix) {
-  return ITINERARY_PREFIX_ICONS[prefix] || null;
+function isIconPrefix(prefix: unknown): prefix is IconPrefix {
+  return typeof prefix === 'string' && Object.hasOwn(ITINERARY_PREFIX_ICONS, prefix);
 }
 
-export function normalizePrefix(prefix) {
-  return getPrefixIcon(prefix) ? prefix : ITINERARY_NO_PREFIX;
+export function getPrefixIcon(prefix: unknown): IconNode[] | null {
+  return isIconPrefix(prefix) ? ITINERARY_PREFIX_ICONS[prefix] : null;
 }
 
-export function getPrefix(item) {
-  return normalizePrefix(item?.prefix);
+export function normalizePrefix(prefix: unknown): ItineraryPrefix {
+  return isIconPrefix(prefix) ? prefix : ITINERARY_NO_PREFIX;
 }

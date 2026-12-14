@@ -1,13 +1,17 @@
-import PropTypes from 'prop-types';
 import React from 'react';
 import Card from 'react-bootstrap/Card';
 import Form from 'react-bootstrap/Form';
 import InputGroup from 'react-bootstrap/InputGroup';
-import { withTranslation } from 'react-i18next';
+import { type WithTranslation, withTranslation } from 'react-i18next';
 
-import { BLANK, DOT_GRID, GRID, LINE_STYLES } from '~/lib/line-styles';
+import { BLANK, DOT_GRID, GRID, LINE_STYLES, type LineStyleSettings } from '~/lib/line-styles';
+import type { FieldChangeHandler } from './types';
 
-class LineSettings extends React.PureComponent {
+interface LineSettingsProps extends WithTranslation, LineStyleSettings {
+  onChange: FieldChangeHandler;
+}
+
+class LineSettings extends React.PureComponent<LineSettingsProps> {
   renderLineStyle() {
     const { t } = this.props;
     return LINE_STYLES.map((style) => (
@@ -66,14 +70,5 @@ class LineSettings extends React.PureComponent {
     );
   }
 }
-
-LineSettings.propTypes = {
-  lineStyle: PropTypes.string.isRequired,
-  lineHeightPixels: PropTypes.number.isRequired,
-  lineSpacingPixels: PropTypes.number.isRequired,
-  lineOpacity: PropTypes.number.isRequired,
-  onChange: PropTypes.func.isRequired,
-  t: PropTypes.func.isRequired,
-};
 
 export default withTranslation('app')(LineSettings);

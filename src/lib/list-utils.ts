@@ -1,12 +1,12 @@
 import { arrayMove } from '@dnd-kit/sortable';
 
-import { byId, wrapWithId } from '~/lib/id-utils';
+import { byId, type Identified, type WithOptionalId, wrapWithId } from '~/lib/id-utils';
 
-export function addItem(items, item) {
-  return [...items, wrapWithId(item)];
+export function addItem<T extends Identified>(items: T[], item: string | WithOptionalId<T>): T[] {
+  return [...items, wrapWithId<T>(item)];
 }
 
-export function updateItem(items, id, changes) {
+export function updateItem<T extends Identified>(items: T[], id: string | undefined, changes: Partial<T>): T[] {
   const index = items.findIndex(byId(id));
   if (index === -1) {
     return items;
@@ -15,7 +15,7 @@ export function updateItem(items, id, changes) {
   return items.with(index, { ...items[index], ...changes });
 }
 
-export function removeItem(items, id) {
+export function removeItem<T extends Identified>(items: T[], id: string | undefined): T[] {
   const index = items.findIndex(byId(id));
   if (index === -1) {
     return items;
@@ -24,7 +24,7 @@ export function removeItem(items, id) {
   return items.toSpliced(index, 1);
 }
 
-export function moveItem(items, oldId, newId) {
+export function moveItem<T extends Identified>(items: T[], oldId: string | number, newId: string | number): T[] {
   const oldIndex = items.findIndex(byId(oldId));
   const newIndex = items.findIndex(byId(newId));
   if (oldIndex === -1 || newIndex === -1) {
@@ -34,6 +34,6 @@ export function moveItem(items, oldId, newId) {
   return arrayMove(items, oldIndex, newIndex);
 }
 
-export function cloneItems(items) {
-  return items.map(({ id, ...item }) => wrapWithId(item));
+export function cloneItems<T extends Identified>(items: T[]): T[] {
+  return items.map(({ id, ...item }) => wrapWithId<T>(item));
 }

@@ -1,10 +1,25 @@
-import PropTypes from 'prop-types';
 import React from 'react';
 import Accordion from 'react-bootstrap/Accordion';
 
+import type { ItineraryItem } from '~/lib/itinerary-utils';
 import Itinerary from './itinerary';
+import type { ListHandlers } from './types';
 
-function ItineraryAccordionItem({ field, itinerary, onAdd, onChange, onDragEnd, onRemove, title }) {
+interface ItineraryAccordionItemProps extends ListHandlers {
+  field: string;
+  itinerary: ItineraryItem[];
+  title: string;
+}
+
+function ItineraryAccordionItem({
+  field,
+  itinerary,
+  onAdd,
+  onChange,
+  onDragEnd,
+  onRemove,
+  title,
+}: ItineraryAccordionItemProps) {
   return (
     <Accordion.Item eventKey={field}>
       <Accordion.Header>{title}</Accordion.Header>
@@ -21,15 +36,5 @@ function ItineraryAccordionItem({ field, itinerary, onAdd, onChange, onDragEnd, 
     </Accordion.Item>
   );
 }
-
-ItineraryAccordionItem.propTypes = {
-  field: PropTypes.string.isRequired,
-  itinerary: PropTypes.array.isRequired,
-  onAdd: PropTypes.func.isRequired,
-  onChange: PropTypes.func.isRequired,
-  onDragEnd: PropTypes.func.isRequired,
-  onRemove: PropTypes.func.isRequired,
-  title: PropTypes.string.isRequired,
-};
 
 export default React.memo(ItineraryAccordionItem);

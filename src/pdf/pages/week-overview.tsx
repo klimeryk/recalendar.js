@@ -1,70 +1,68 @@
 import { Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
-import dayjs from 'dayjs/esm';
-import PropTypes from 'prop-types';
+import type { Dayjs } from 'dayjs/esm';
 import React from 'react';
-import { withTranslation } from 'react-i18next';
+import { type WithTranslation, withTranslation } from 'react-i18next';
 
 import { getWeekNumber } from '~/lib/date';
 import { getPageSizeInPoints } from '~/lib/device-utils';
 import { findByDate, HOLIDAY_DAY_TYPE, DATE_FORMAT as SPECIAL_DATES_DATE_FORMAT } from '~/lib/special-dates-utils';
 import Header from '~/pdf/components/header';
 import MiniCalendar, { HIGHLIGHT_WEEK } from '~/pdf/components/mini-calendar';
-import PdfConfig from '~/pdf/config';
 import { dayPageLink, weekOverviewLink } from '~/pdf/lib/links';
 import { content, pageStyle } from '~/pdf/styles';
+import type { PdfPageProps } from '~/pdf/types';
 
-class WeekOverviewPage extends React.Component {
-  styles = StyleSheet.create(
-    Object.assign(
-      {
-        days: {
-          flexDirection: 'row',
-          flexWrap: 'wrap',
-          flexGrow: 1,
-          paddingTop: 1,
-          paddingLeft: 1,
-        },
-        day: {
-          width: '33.5%',
-          height: '33.5%',
-          border: '1 solid black',
-          flexDirection: 'column',
-          marginTop: -1,
-          marginLeft: -1,
-          padding: 5,
-          textDecoration: 'none',
-          color: 'black',
-        },
-        dayDate: {
-          flexDirection: 'row',
-          flexGrow: 1,
-          marginBottom: 2,
-        },
-        dayOfWeek: {
-          fontSize: 12,
-          fontWeight: 'bold',
-        },
-        shortDate: {
-          fontSize: 12,
-          textTransform: 'uppercase',
-          marginLeft: 'auto',
-        },
-        todos: {
-          width: '66.6%',
-          height: '33.5%',
-          flexDirection: 'column',
-          padding: 5,
-        },
-        todo: {
-          fontSize: 10,
-        },
-        specialItem: {
-          fontSize: 10,
-        },
-      },
-      { content, page: pageStyle(this.props.config) },
-    ),
-  );
+type WeekOverviewPageProps = WithTranslation & PdfPageProps;
+
+class WeekOverviewPage extends React.Component<WeekOverviewPageProps> {
+  styles = StyleSheet.create({
+    days: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      flexGrow: 1,
+      paddingTop: 1,
+      paddingLeft: 1,
+    },
+    day: {
+      width: '33.5%',
+      height: '33.5%',
+      border: '1 solid black',
+      flexDirection: 'column',
+      marginTop: -1,
+      marginLeft: -1,
+      padding: 5,
+      textDecoration: 'none',
+      color: 'black',
+    },
+    dayDate: {
+      flexDirection: 'row',
+      flexGrow: 1,
+      marginBottom: 2,
+    },
+    dayOfWeek: {
+      fontSize: 12,
+      fontWeight: 'bold',
+    },
+    shortDate: {
+      fontSize: 12,
+      textTransform: 'uppercase',
+      marginLeft: 'auto',
+    },
+    todos: {
+      width: '66.6%',
+      height: '33.5%',
+      flexDirection: 'column',
+      padding: 5,
+    },
+    todo: {
+      fontSize: 10,
+    },
+    specialItem: {
+      fontSize: 10,
+    },
+    content,
+    page: pageStyle(this.props.config),
+  });
 
   getNameOfWeek() {
     const { date } = this.props;
@@ -77,7 +75,7 @@ class WeekOverviewPage extends React.Component {
     const { date } = this.props;
     let currentDate = date.startOf('week');
     const endOfWeek = date.endOf('week');
-    const days = [];
+    const days: React.ReactElement[] = [];
     while (currentDate.isBefore(endOfWeek)) {
       days.push(this.renderDay(currentDate));
       currentDate = currentDate.add(1, 'day');
@@ -88,7 +86,7 @@ class WeekOverviewPage extends React.Component {
     return days;
   }
 
-  renderDay(day) {
+  renderDay(day: Dayjs) {
     const { config } = this.props;
     const { isEnabled } = config.dayItineraries[day.weekday()];
     const specialDateKey = day.format(SPECIAL_DATES_DATE_FORMAT);
@@ -157,11 +155,5 @@ class WeekOverviewPage extends React.Component {
     );
   }
 }
-
-WeekOverviewPage.propTypes = {
-  config: PropTypes.instanceOf(PdfConfig).isRequired,
-  date: PropTypes.instanceOf(dayjs).isRequired,
-  t: PropTypes.func.isRequired,
-};
 
 export default withTranslation('pdf')(WeekOverviewPage);

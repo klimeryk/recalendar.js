@@ -1,13 +1,22 @@
-import PropTypes from 'prop-types';
 import React from 'react';
 import ProgressBar from 'react-bootstrap/ProgressBar';
 
 const UPDATE_INTERVAL = 700;
 
-class PdfProgress extends React.Component {
-  state = {
+interface PdfProgressProps {
+  expectedTime: number;
+}
+
+interface PdfProgressState {
+  elapsedTime: number;
+}
+
+class PdfProgress extends React.Component<PdfProgressProps, PdfProgressState> {
+  state: PdfProgressState = {
     elapsedTime: 0,
   };
+
+  intervalId?: ReturnType<typeof setInterval>;
 
   componentDidMount() {
     this.intervalId = setInterval(this.updateProgress, UPDATE_INTERVAL);
@@ -26,9 +35,5 @@ class PdfProgress extends React.Component {
     return <ProgressBar animated now={progress} />;
   }
 }
-
-PdfProgress.propTypes = {
-  expectedTime: PropTypes.number.isRequired,
-};
 
 export default PdfProgress;

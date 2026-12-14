@@ -1,14 +1,15 @@
 import { StyleSheet, Text, View } from '@react-pdf/renderer';
-import dayjs from 'dayjs/esm';
-import PropTypes from 'prop-types';
+import type { Dayjs } from 'dayjs/esm';
 import React from 'react';
 
-import { getPrefix } from '~/lib/itinerary-prefixes';
-import { ITINERARY_ITEM, ITINERARY_LINES } from '~/lib/itinerary-utils';
+import { normalizePrefix } from '~/lib/itinerary-prefixes';
+import { ITINERARY_ITEM, ITINERARY_LINES, type ItineraryItem } from '~/lib/itinerary-utils';
 import { getLineStroke } from '~/lib/line-styles';
 import LineRule from '~/pdf/components/line-rule';
 import PrefixIcon from '~/pdf/components/prefix-icon';
-import PdfConfig, { DEFAULT_LINE_HEIGHT_PIXELS } from '~/pdf/config';
+import { DEFAULT_LINE_HEIGHT_PIXELS } from '~/pdf/config';
+import type { Style } from '~/pdf/styles';
+import type { PdfPageProps } from '~/pdf/types';
 
 const PREFIX_COLOR = '#333';
 
@@ -16,23 +17,29 @@ const PREFIX_COLOR = '#333';
 const DATE_TEMPLATE_REGEX = /{{date(?::([^}]*?))?}}/g;
 const DEFAULT_DATE_FORMAT = 'L';
 
-function applyDateTemplates(text, date) {
-  return text.replaceAll(DATE_TEMPLATE_REGEX, (_match, format) => date.format(format || DEFAULT_DATE_FORMAT));
+function applyDateTemplates(text: string, date: Dayjs) {
+  return text.replaceAll(DATE_TEMPLATE_REGEX, (_match, format: string | undefined) =>
+    date.format(format || DEFAULT_DATE_FORMAT),
+  );
 }
 
 const LEADING_SPACES_REGEX = /^ +/;
 
-function splitLeadingSpaces(text) {
+function splitLeadingSpaces(text: string) {
   const [indent] = text.match(LEADING_SPACES_REGEX) || [''];
   return [indent, text.slice(indent.length)];
 }
 
-class Itinerary extends React.PureComponent {
+interface ItineraryProps extends PdfPageProps {
+  items: ItineraryItem[];
+}
+
+class Itinerary extends React.PureComponent<ItineraryProps> {
   scale = this.props.config.lineHeightPixels / DEFAULT_LINE_HEIGHT_PIXELS;
   prefixSize = 10 * this.scale;
   stroke = getLineStroke(this.props.config);
 
-  textStyle = {
+  textStyle: Style = {
     fontSize: 12 * this.scale,
     fontWeight: 'bold',
   };
@@ -52,21 +59,21 @@ class Itinerary extends React.PureComponent {
     text: { ...this.textStyle, flex: 1 },
   });
 
-  renderItineraryItem = (item, index) => {
+  renderItineraryItem = (item: ItineraryItem, index: number) => {
     const { type, value } = item;
-    const prefix = getPrefix(item);
+    const prefix = normalizePrefix(item.prefix);
 
     switch (type) {
       case ITINERARY_ITEM:
-        return this.renderLine(value, prefix, index);
+        return this.renderLine(String(value), prefix, index);
 
       case ITINERARY_LINES:
       default:
-        return this.renderLines(value, prefix, index);
+        return this.renderLines(Number(value), prefix, index);
     }
   };
 
-  renderLine(text, prefix, key) {
+  renderLine(text: string, prefix: string, key: React.Key) {
     const [indent, content] = splitLeadingSpaces(applyDateTemplates(text, this.props.date));
     return (
       <View key={key} style={this.styles.line} wrap={false}>
@@ -78,12 +85,12 @@ class Itinerary extends React.PureComponent {
     );
   }
 
-  renderLines(count, prefix, index) {
+  renderLines(count: number, prefix: string, index: number) {
     if (!prefix) {
       return count > 0 && this.renderBlankLines(Math.ceil(count), index);
     }
 
-    const lines = [];
+    const lines: React.ReactElement[] = [];
     for (let i = 0; i < count; i++) {
       lines.push(this.renderLine('', prefix, `${index}-${i}`));
     }
@@ -91,7 +98,7 @@ class Itinerary extends React.PureComponent {
     return lines;
   }
 
-  renderBlankLines(count, key) {
+  renderBlankLines(count: number, key: React.Key) {
     const { lineHeightPixels } = this.props.config;
     const height = count * lineHeightPixels;
     return (
@@ -105,11 +112,5 @@ class Itinerary extends React.PureComponent {
     return <>{this.props.items.map(this.renderItineraryItem)}</>;
   }
 }
-
-Itinerary.propTypes = {
-  config: PropTypes.instanceOf(PdfConfig).isRequired,
-  date: PropTypes.instanceOf(dayjs).isRequired,
-  items: PropTypes.array.isRequired,
-};
 
 export default Itinerary;

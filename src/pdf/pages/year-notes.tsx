@@ -1,34 +1,27 @@
 import { Link, Page, StyleSheet, View } from '@react-pdf/renderer';
-import dayjs from 'dayjs/esm';
-import PropTypes from 'prop-types';
 import React from 'react';
 
 import { getPageSizeInPoints } from '~/lib/device-utils';
 import Itinerary from '~/pdf/components/itinerary';
-import PdfConfig from '~/pdf/config';
 import { yearNotesLink, yearOverviewLink } from '~/pdf/lib/links';
 import { content, pageStyle } from '~/pdf/styles';
+import type { PdfPageProps } from '~/pdf/types';
 import { splitItemsByPages } from '~/pdf/utils';
 
-class YearNotesPage extends React.Component {
-  styles = StyleSheet.create(
-    Object.assign(
-      {},
-      {
-        content,
-        page: pageStyle(this.props.config),
-        year: {
-          flexGrow: 0,
-          fontSize: 55,
-          fontWeight: 'bold',
-          textAlign: 'center',
-          color: 'black',
-          textDecoration: 'none',
-          justifyContent: 'center',
-        },
-      },
-    ),
-  );
+class YearNotesPage extends React.Component<PdfPageProps> {
+  styles = StyleSheet.create({
+    content,
+    page: pageStyle(this.props.config),
+    year: {
+      flexGrow: 0,
+      fontSize: 55,
+      fontWeight: 'bold',
+      textAlign: 'center',
+      color: 'black',
+      textDecoration: 'none',
+      justifyContent: 'center',
+    },
+  });
 
   render() {
     const { config, date } = this.props;
@@ -57,10 +50,5 @@ class YearNotesPage extends React.Component {
     );
   }
 }
-
-YearNotesPage.propTypes = {
-  config: PropTypes.instanceOf(PdfConfig).isRequired,
-  date: PropTypes.instanceOf(dayjs).isRequired,
-};
 
 export default YearNotesPage;

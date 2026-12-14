@@ -1,11 +1,12 @@
-import PropTypes from 'prop-types';
 import React from 'react';
 import Card from 'react-bootstrap/Card';
-import { withTranslation } from 'react-i18next';
+import { type WithTranslation, withTranslation } from 'react-i18next';
 
-import PdfPreviewCard from '~/components/pdf-preview-card';
+import PdfPreviewCard, { type PreviewProps } from '~/components/pdf-preview-card';
 
-class PreviewColumn extends React.PureComponent {
+type PreviewColumnProps = WithTranslation & PreviewProps;
+
+class PreviewColumn extends React.PureComponent<PreviewColumnProps> {
   render() {
     const { blobUrl, expectedTime, isGeneratingPdf, isGeneratingPreview, onDownload, t } = this.props;
     return (
@@ -26,14 +27,5 @@ class PreviewColumn extends React.PureComponent {
     );
   }
 }
-
-PreviewColumn.propTypes = {
-  blobUrl: PropTypes.string,
-  expectedTime: PropTypes.number.isRequired,
-  isGeneratingPdf: PropTypes.bool.isRequired,
-  isGeneratingPreview: PropTypes.bool.isRequired,
-  onDownload: PropTypes.func.isRequired,
-  t: PropTypes.func.isRequired,
-};
 
 export default withTranslation('app')(PreviewColumn);

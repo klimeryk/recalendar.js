@@ -1,18 +1,21 @@
 import i18n, { changeLanguage } from 'i18next';
-import PropTypes from 'prop-types';
 import React from 'react';
 import Container from 'react-bootstrap/Container';
 import Form from 'react-bootstrap/Form';
 import Nav from 'react-bootstrap/Nav';
 import Navbar from 'react-bootstrap/Navbar';
 import Stack from 'react-bootstrap/Stack';
-import { withTranslation } from 'react-i18next';
+import { type WithTranslation, withTranslation } from 'react-i18next';
 
 import { getFullySupportedLocales, getPartiallySupportedLocales } from '~/config/i18n';
 import { CONFIGURATOR_PATH, FAQ_PATH, FEATURES_PATH, HOME_PATH } from '~/lib/paths';
 
-class Navigation extends React.Component {
-  state = {
+interface NavigationState {
+  language: string;
+}
+
+class Navigation extends React.Component<WithTranslation, NavigationState> {
+  state: NavigationState = {
     language: i18n.language,
   };
 
@@ -24,16 +27,16 @@ class Navigation extends React.Component {
     i18n.off('languageChanged', this.handleLanguageChange);
   }
 
-  handleLanguageSelection = (event) => {
+  handleLanguageSelection = (event: React.ChangeEvent<HTMLSelectElement>) => {
     const newLanguage = event.target.value;
     changeLanguage(newLanguage);
   };
 
-  handleLanguageChange = (newLanguage) => {
+  handleLanguageChange = (newLanguage: string) => {
     this.setState({ language: newLanguage });
   };
 
-  renderLanguageOption = (language) => {
+  renderLanguageOption = (language: string) => {
     return (
       <option key={language} value={language}>
         {this.props.t('language.' + language)}
@@ -41,7 +44,7 @@ class Navigation extends React.Component {
     );
   };
 
-  renderPartialLanguageOption = ({ key, name }) => {
+  renderPartialLanguageOption = ({ key, name }: { key: string; name: string }) => {
     return (
       <option key={key} value={key}>
         {name}
@@ -97,9 +100,5 @@ class Navigation extends React.Component {
     );
   }
 }
-
-Navigation.propTypes = {
-  t: PropTypes.func.isRequired,
-};
 
 export default withTranslation(['app'])(Navigation);

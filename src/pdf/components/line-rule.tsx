@@ -1,9 +1,35 @@
 import { Canvas } from '@react-pdf/renderer';
-import PropTypes from 'prop-types';
 import React from 'react';
 
-class LineRule extends React.PureComponent {
-  paint = (painter, availableWidth = 0) => {
+import type { LineMarks, LineRuleSegment, LineStroke } from '~/lib/line-styles';
+
+interface Painter {
+  strokeColor(color: string): Painter;
+  lineWidth(width: number): Painter;
+  lineCap(lineCap: string): Painter;
+  dash(dash: number[]): Painter;
+  moveTo(x: number, y: number): Painter;
+  lineTo(x: number, y: number): Painter;
+  stroke(): Painter;
+}
+
+interface LineRuleProps {
+  count: number;
+  pitch: number;
+  stroke: LineStroke | null;
+}
+
+class LineRule extends React.PureComponent<LineRuleProps> {
+  static defaultProps = {
+    count: 1,
+    pitch: 0,
+  };
+
+  paint = (painter: Painter, availableWidth = 0) => {
+    if (!this.props.stroke) {
+      return null;
+    }
+
     const { color, rule, marks } = this.props.stroke;
     painter.strokeColor(color);
     if (rule) {
@@ -13,22 +39,24 @@ class LineRule extends React.PureComponent {
     if (marks) {
       this.paintMarks(painter, availableWidth, marks);
     }
+
+    return null;
   };
 
-  forEachRow(callback) {
+  forEachRow(callback: (rowTop: number) => void) {
     const { count, pitch } = this.props;
     for (let i = 0; i < count; i++) {
       callback(i * pitch);
     }
   }
 
-  paintRule(painter, availableWidth, rule) {
+  paintRule(painter: Painter, availableWidth: number, rule: LineRuleSegment) {
     painter.lineWidth(rule.width);
     this.forEachRow((rowTop) => painter.moveTo(0, rowTop + rule.y).lineTo(availableWidth, rowTop + rule.y));
     painter.stroke();
   }
 
-  paintMarks(painter, availableWidth, marks) {
+  paintMarks(painter: Painter, availableWidth: number, marks: LineMarks) {
     const { width, y, offset, spacing, dash, linecap, limit } = marks;
     const lastMark = availableWidth - limit;
     if (lastMark < offset) {
@@ -64,16 +92,5 @@ class LineRule extends React.PureComponent {
     );
   }
 }
-
-LineRule.defaultProps = {
-  count: 1,
-  pitch: 0,
-};
-
-LineRule.propTypes = {
-  count: PropTypes.number,
-  pitch: PropTypes.number,
-  stroke: PropTypes.object,
-};
 
 export default LineRule;

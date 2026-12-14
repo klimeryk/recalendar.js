@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "tsc -b && vite build",
     "lint": "biome check",
     "lint:fix": "npm run lint -- --write --unsafe",
+    "typecheck": "tsc -b",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -27,7 +28,6 @@
     "ical.js": "^2.2.1",
     "nanoid": "^6.0.2",
     "pdfkit": "0.21.0",
-    "prop-types": "^15.8.1",
     "react": "^19.3.1",
     "react-bootstrap": "^2.10.10",
     "react-dom": "^19.3.1",
@@ -35,7 +35,9 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.9",
+    "@types/file-saver": "^2.0.7",
     "@types/node": "^26.6.11",
+    "@types/pdfkit": "^0.17.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",

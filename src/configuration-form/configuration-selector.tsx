@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import React from 'react';
 import Alert from 'react-bootstrap/Alert';
 import Button from 'react-bootstrap/Button';
@@ -8,12 +7,13 @@ import InputGroup from 'react-bootstrap/InputGroup';
 import OverlayTrigger from 'react-bootstrap/OverlayTrigger';
 import Stack from 'react-bootstrap/Stack';
 import Tooltip from 'react-bootstrap/Tooltip';
-import { withTranslation } from 'react-i18next';
+import { type WithTranslation, withTranslation } from 'react-i18next';
 
 import { ATTACHMENT_ENCRYPTED, ATTACHMENT_OK, ATTACHMENT_WRONG_PASSWORD, getJsonAttachment } from '~/lib/attachments';
-import { convertConfigToCurrentVersion } from '~/lib/config-compat';
-import { ITINERARY_ITEM, ITINERARY_LINES, ITINERARY_NEW_PAGE } from '~/lib/itinerary-utils';
-import PdfConfig, { CONFIG_FILE } from '~/pdf/config';
+import { convertConfigToCurrentVersion, type LegacyConfig } from '~/lib/config-compat';
+import type { WithOptionalId } from '~/lib/id-utils';
+import { ITINERARY_ITEM, ITINERARY_LINES, ITINERARY_NEW_PAGE, type ItineraryItem } from '~/lib/itinerary-utils';
+import PdfConfig, { CONFIG_FILE, type PdfConfigOverrides } from '~/pdf/config';
 
 const STATUS_EMPTY = 'EMPTY';
 const STATUS_LOADING = 'LOADING';
@@ -27,26 +27,44 @@ const TEMPLATE_ADVANCED = 'advanced';
 const TEMPLATE_BLANK = 'blank';
 const TEMPLATE_MINIMALISTIC = 'minimalistic';
 
-class ConfigurationSelector extends React.PureComponent {
-  state = {
+type Status =
+  | typeof STATUS_EMPTY
+  | typeof STATUS_LOADING
+  | typeof STATUS_ERROR
+  | typeof STATUS_SUCCESS
+  | typeof STATUS_PASSWORD_REQUIRED
+  | typeof STATUS_WRONG_PASSWORD;
+
+interface ConfigurationSelectorProps extends WithTranslation {
+  onConfigChange: (config: PdfConfig, password?: string) => void;
+}
+
+interface ConfigurationSelectorState {
+  status: Status;
+  password: string;
+  hasReusedPassword: boolean;
+}
+
+class ConfigurationSelector extends React.PureComponent<ConfigurationSelectorProps, ConfigurationSelectorState> {
+  state: ConfigurationSelectorState = {
     status: STATUS_EMPTY,
     password: '',
     hasReusedPassword: false,
   };
 
-  pendingFileData = null;
+  pendingFileData: ArrayBuffer | null = null;
 
   getDefaultFirstDayOfWeek() {
     const config = new PdfConfig();
     return config.firstDayOfWeek;
   }
 
-  handleTemplateSelect = (event) => {
+  handleTemplateSelect = (event: React.MouseEvent<HTMLElement>) => {
     const { t } = this.props;
-    const configOverrides = {};
+    const configOverrides: PdfConfigOverrides = {};
     let dayOfWeek = this.getDefaultFirstDayOfWeek();
 
-    switch (event.target.dataset.template) {
+    switch (event.currentTarget.dataset.template) {
       case TEMPLATE_BASIC:
         // The default config
         break;
@@ -135,12 +153,12 @@ class ConfigurationSelector extends React.PureComponent {
     this.props.onConfigChange(config);
   };
 
-  generateAdvancedDayItems(dayOfWeek) {
-    const items = [];
+  generateAdvancedDayItems(dayOfWeek: number) {
+    const items: WithOptionalId<ItineraryItem>[] = [];
     for (let i = 8; i <= 20; i += 2) {
       items.push({
         type: ITINERARY_ITEM,
-        value: i.toString().padStart(2, 0) + ':00',
+        value: i.toString().padStart(2, '0') + ':00',
       });
       items.push({ type: ITINERARY_LINES, value: 2 });
     }
@@ -161,26 +179,30 @@ class ConfigurationSelector extends React.PureComponent {
     return items;
   }
 
-  handleFileChange = (event) => {
+  handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) {
+      return;
+    }
+
     this.setState({
       status: STATUS_LOADING,
       password: '',
       hasReusedPassword: false,
     });
 
-    const file = event.target.files[0];
     const reader = new FileReader();
     reader.onload = this.handleFileLoad;
 
     reader.readAsArrayBuffer(file);
   };
 
-  handleFileLoad = (event) => {
-    this.pendingFileData = event.target.result;
+  handleFileLoad = (event: ProgressEvent<FileReader>) => {
+    this.pendingFileData = event.target?.result as ArrayBuffer;
     this.loadConfig();
   };
 
-  handlePasswordChange = (event) => {
+  handlePasswordChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     this.setState({ password: event.target.value });
   };
 
@@ -189,7 +211,7 @@ class ConfigurationSelector extends React.PureComponent {
     this.loadConfig(this.state.password);
   };
 
-  handlePasswordKeyDown = (event) => {
+  handlePasswordKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Enter') {
       return;
     }
@@ -198,7 +220,11 @@ class ConfigurationSelector extends React.PureComponent {
     this.handleUnlock();
   };
 
-  async loadConfig(password) {
+  async loadConfig(password?: string) {
+    if (!this.pendingFileData) {
+      return;
+    }
+
     const { status, data } = await getJsonAttachment(this.pendingFileData, CONFIG_FILE, password);
 
     switch (status) {
@@ -224,11 +250,11 @@ class ConfigurationSelector extends React.PureComponent {
       hasReusedPassword: !!password,
     });
 
-    const newConfig = new PdfConfig(convertConfigToCurrentVersion(data));
+    const newConfig = new PdfConfig(convertConfigToCurrentVersion(data as LegacyConfig));
     this.props.onConfigChange(newConfig, password);
   }
 
-  renderPasswordPrompt(variant, message) {
+  renderPasswordPrompt(variant: 'warning' | 'danger', message: string) {
     const { t } = this.props;
     return (
       <Alert variant={variant} className="mt-2 mb-0">
@@ -288,7 +314,7 @@ class ConfigurationSelector extends React.PureComponent {
     }
   }
 
-  renderButton = ({ template, style }) => {
+  renderButton = ({ template, style }: { template: string; style: string }) => {
     const { t } = this.props;
     return (
       <OverlayTrigger
@@ -325,10 +351,5 @@ class ConfigurationSelector extends React.PureComponent {
     );
   }
 }
-
-ConfigurationSelector.propTypes = {
-  onConfigChange: PropTypes.func.isRequired,
-  t: PropTypes.func.isRequired,
-};
 
 export default withTranslation(['app', 'config'])(ConfigurationSelector);

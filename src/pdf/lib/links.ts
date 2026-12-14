@@ -1,7 +1,11 @@
+import type { Dayjs } from 'dayjs/esm';
+
 import { getWeekId } from '~/lib/date';
+import type PdfConfig from '~/pdf/config';
+import { byDayOfWeek } from '~/pdf/config';
 import { isRendered } from '~/pdf/utils';
 
-export function dayPageLink(date, config) {
+export function dayPageLink(date: Dayjs, config: PdfConfig) {
   const dayLink = findEnabledDayPageLink(date, config, 1);
   if (dayLink) {
     return dayLink;
@@ -20,19 +24,19 @@ export function dayPageLink(date, config) {
   return '';
 }
 
-export function nextDayPageLink(date, config) {
+export function nextDayPageLink(date: Dayjs, config: PdfConfig) {
   const currentDate = date.add(1, 'day');
   return findEnabledDayPageLink(currentDate, config, 1);
 }
 
-export function previousDayPageLink(date, config) {
+export function previousDayPageLink(date: Dayjs, config: PdfConfig) {
   const currentDate = date.subtract(1, 'day');
   return findEnabledDayPageLink(currentDate, config, -1);
 }
 
-function findEnabledDayPageLink(date, config, step) {
+function findEnabledDayPageLink(date: Dayjs, config: PdfConfig, step: number) {
   for (let i = 0; i < config.dayItineraries.length; i++) {
-    const currentDayItinerary = config.dayItineraries.find(findDayOfWeek(date.day()));
+    const currentDayItinerary = config.dayItineraries.find(byDayOfWeek(date.day()));
     if (!currentDayItinerary?.isEnabled) {
       date = date.add(step, 'day');
       continue;
@@ -48,11 +52,7 @@ function findEnabledDayPageLink(date, config, step) {
   return '';
 }
 
-function findDayOfWeek(needle) {
-  return ({ dayOfWeek }) => dayOfWeek === needle;
-}
-
-export function monthOverviewLink(date, config) {
+export function monthOverviewLink(date: Dayjs, config: PdfConfig): string {
   if (config.isMonthOverviewEnabled) {
     return isRendered(date.date(1), config) ? 'month-' + date.format('MMYYYY') : '';
   }
@@ -71,7 +71,7 @@ export function monthOverviewLink(date, config) {
   return '';
 }
 
-export function weekOverviewLink(date, config) {
+export function weekOverviewLink(date: Dayjs, config: PdfConfig): string {
   if (config.isWeekOverviewEnabled) {
     return isRendered(date.startOf('week'), config) ? 'week-overview-' + getWeekId(date) : '';
   }
@@ -88,7 +88,7 @@ export function weekOverviewLink(date, config) {
   return '';
 }
 
-export function weekRetrospectiveLink(date, config) {
+export function weekRetrospectiveLink(date: Dayjs, config: PdfConfig) {
   if (!config.isWeekRetrospectiveEnabled || !isRendered(date.startOf('week'), config)) {
     return '';
   }
@@ -100,6 +100,6 @@ export function yearOverviewLink() {
   return 'year-overview';
 }
 
-export function yearNotesLink(date) {
+export function yearNotesLink(date: Dayjs) {
   return 'year-notes-' + date.format('YYYY');
 }

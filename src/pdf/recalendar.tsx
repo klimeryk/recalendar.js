@@ -1,8 +1,8 @@
 import { Document, StyleSheet } from '@react-pdf/renderer';
-import PropTypes from 'prop-types';
+import type { Dayjs } from 'dayjs/esm';
 import React from 'react';
 
-import PdfConfig from '~/pdf/config';
+import type PdfConfig from '~/pdf/config';
 import { NOTO_SANS_CJK } from '~/pdf/lib/fonts';
 import DayPage from '~/pdf/pages/day';
 import LastPage from '~/pdf/pages/last';
@@ -13,7 +13,11 @@ import YearNotesPage from '~/pdf/pages/year-notes';
 import YearOverviewPage from '~/pdf/pages/year-overview';
 import { getCalendarStartDate, getRenderedMonthCount } from '~/pdf/utils';
 
-class RecalendarPdf extends React.Component {
+interface RecalendarPdfProps {
+  config: PdfConfig;
+}
+
+class RecalendarPdf extends React.Component<RecalendarPdfProps> {
   styles = StyleSheet.create({
     document: {
       fontFamily: [this.props.config.fontFamily, NOTO_SANS_CJK],
@@ -24,10 +28,10 @@ class RecalendarPdf extends React.Component {
     },
   });
 
-  renderWeek(startOfWeek, endDate) {
+  renderWeek(startOfWeek: Dayjs, endDate: Dayjs) {
     const { config } = this.props;
 
-    const weekPages = [];
+    const weekPages: React.ReactElement[] = [];
     let currentDate = startOfWeek.clone();
     const endOfWeek = startOfWeek.add(1, 'weeks');
     while (currentDate.isBefore(endOfWeek)) {
@@ -61,7 +65,7 @@ class RecalendarPdf extends React.Component {
   renderCalendar() {
     const { config } = this.props;
     const { year, monthCount } = config;
-    const pageList = [];
+    const pageList: React.ReactElement[] = [];
     let currentDate = getCalendarStartDate(config);
     const endDate = currentDate.add(monthCount, 'months');
     const renderedEndDate = currentDate.add(getRenderedMonthCount(config), 'months');
@@ -88,9 +92,5 @@ class RecalendarPdf extends React.Component {
     return <Document style={this.styles.document}>{this.renderCalendar()}</Document>;
   }
 }
-
-RecalendarPdf.propTypes = {
-  config: PropTypes.instanceOf(PdfConfig).isRequired,
-};
 
 export default RecalendarPdf;

@@ -1,16 +1,25 @@
-import PropTypes from 'prop-types';
 import React from 'react';
 import Button from 'react-bootstrap/Button';
 import Spinner from 'react-bootstrap/Spinner';
 import Stack from 'react-bootstrap/Stack';
-import { withTranslation } from 'react-i18next';
+import { type WithTranslation, withTranslation } from 'react-i18next';
 
 import PdfPreview from '~/components/pdf-preview';
 import PdfProgress from '~/components/pdf-progress';
 
-class PdfPreviewCard extends React.PureComponent {
-  renderPdfPreview() {
-    const { blobUrl, isGeneratingPdf, isGeneratingPreview, onDownload, t } = this.props;
+export interface PreviewProps {
+  blobUrl: string | null;
+  expectedTime: number;
+  isGeneratingPdf: boolean;
+  isGeneratingPreview: boolean;
+  onDownload: () => void;
+}
+
+type PdfPreviewCardProps = WithTranslation & PreviewProps;
+
+class PdfPreviewCard extends React.PureComponent<PdfPreviewCardProps> {
+  renderPdfPreview(blobUrl: string) {
+    const { isGeneratingPdf, isGeneratingPreview, onDownload, t } = this.props;
     return (
       <Stack direction="vertical" className="min-h-0">
         <PdfPreview blobUrl={blobUrl} title={t('preview.viewer-title')} />
@@ -53,20 +62,11 @@ class PdfPreviewCard extends React.PureComponent {
   render() {
     const { blobUrl, isGeneratingPreview } = this.props;
     if (blobUrl && !isGeneratingPreview) {
-      return this.renderPdfPreview();
+      return this.renderPdfPreview(blobUrl);
     }
 
     return this.renderNoPreview();
   }
 }
-
-PdfPreviewCard.propTypes = {
-  blobUrl: PropTypes.string,
-  expectedTime: PropTypes.number.isRequired,
-  isGeneratingPdf: PropTypes.bool.isRequired,
-  isGeneratingPreview: PropTypes.bool.isRequired,
-  onDownload: PropTypes.func.isRequired,
-  t: PropTypes.func.isRequired,
-};
 
 export default withTranslation('app')(PdfPreviewCard);
