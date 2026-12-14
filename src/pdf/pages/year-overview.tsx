@@ -1,4 +1,4 @@
-import { Link, Page, StyleSheet, type Styles, Text, View } from '@react-pdf/renderer';
+import { Link, Page, StyleSheet, Text, View } from '@react-pdf/renderer';
 import type { Dayjs } from 'dayjs/esm';
 import React from 'react';
 
@@ -18,9 +18,51 @@ interface YearOverviewPageProps {
   startDate: Dayjs;
 }
 
+function createStyles(config: PdfConfig, calendarMargin: number) {
+  const { paddingTop, paddingBottom, ...horizontalPadding } = sidebarPadding(config);
+  return StyleSheet.create({
+    page: {
+      ...horizontalPadding,
+      paddingTop: paddingTop + PAGE_VERTICAL_MARGIN,
+      paddingBottom: paddingBottom + PAGE_VERTICAL_MARGIN,
+    },
+    year: {
+      fontSize: 48,
+      fontWeight: 'bold',
+      textAlign: 'center',
+      color: 'black',
+      textDecoration: 'none',
+      justifyContent: 'center',
+    },
+    titleRange: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+    },
+    yearRange: {
+      fontSize: 24,
+      fontWeight: 'bold',
+      color: 'black',
+      textDecoration: 'none',
+      textTransform: 'capitalize',
+    },
+    separator: {
+      padding: '0 6',
+    },
+    calendarsRow: {
+      flexDirection: 'row',
+      justifyContent: 'flex-start',
+      marginBottom: ROW_GAP,
+    },
+    calendar: {
+      marginLeft: calendarMargin,
+      marginRight: calendarMargin,
+    },
+  });
+}
+
 class YearOverviewPage extends React.Component<YearOverviewPageProps> {
   columns: number;
-  styles: Styles;
+  styles: ReturnType<typeof createStyles>;
 
   constructor(props: YearOverviewPageProps) {
     super(props);
@@ -31,45 +73,7 @@ class YearOverviewPage extends React.Component<YearOverviewPageProps> {
     this.columns = Math.max(1, Math.floor(availableWidth / MINI_CALENDAR_WIDTH));
     const calendarMargin = (availableWidth - this.columns * MINI_CALENDAR_WIDTH) / (this.columns * 2);
 
-    const { paddingTop, paddingBottom, ...horizontalPadding } = sidebarPadding(config);
-    this.styles = StyleSheet.create({
-      page: {
-        ...horizontalPadding,
-        paddingTop: paddingTop + PAGE_VERTICAL_MARGIN,
-        paddingBottom: paddingBottom + PAGE_VERTICAL_MARGIN,
-      },
-      year: {
-        fontSize: 48,
-        fontWeight: 'bold',
-        textAlign: 'center',
-        color: 'black',
-        textDecoration: 'none',
-        justifyContent: 'center',
-      },
-      titleRange: {
-        flexDirection: 'row',
-        justifyContent: 'center',
-      },
-      yearRange: {
-        fontSize: 24,
-        fontWeight: 'bold',
-        color: 'black',
-        textDecoration: 'none',
-        textTransform: 'capitalize',
-      },
-      separator: {
-        padding: '0 6',
-      },
-      calendarsRow: {
-        flexDirection: 'row',
-        justifyContent: 'flex-start',
-        marginBottom: ROW_GAP,
-      },
-      calendar: {
-        marginLeft: calendarMargin,
-        marginRight: calendarMargin,
-      },
-    });
+    this.styles = createStyles(config, calendarMargin);
   }
 
   renderCalendars() {

@@ -4,6 +4,10 @@ import { SIDEBAR_BOTTOM, SIDEBAR_LEFT, SIDEBAR_RIGHT, SIDEBAR_TOP, type SidebarS
 
 export type Style = Styles[string];
 
+export function defineStyles<K extends string>(styles: Record<K, Style>) {
+  return styles;
+}
+
 export function sidebarPadding({ sidebarPosition, sidebarOffset }: SidebarSettings) {
   return {
     paddingLeft: sidebarPosition === SIDEBAR_LEFT ? sidebarOffset : 0,
