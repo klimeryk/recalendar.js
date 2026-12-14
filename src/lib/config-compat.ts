@@ -1,52 +1,63 @@
 import dayjs from 'dayjs/esm';
 
 import type { WithOptionalId } from '~/lib/id-utils';
-import { SIDEBAR_LEFT, SIDEBAR_RIGHT, type SidebarPosition } from '~/lib/sidebar-utils';
+import { SIDEBAR_LEFT, SIDEBAR_RIGHT } from '~/lib/sidebar-utils';
 import { EVENT_DAY_TYPE, DATE_FORMAT as SPECIAL_DATES_DATE_FORMAT, type SpecialDate } from '~/lib/special-dates-utils';
 import {
   CONFIG_CURRENT_VERSION,
   CONFIG_VERSION_1,
   CONFIG_VERSION_2,
   CONFIG_VERSION_3,
+  type ListItem,
   type PdfConfigOverrides,
 } from '~/pdf/config';
 
 const LEGACY_SIDEBAR_OFFSET = 31;
 
-export interface LegacyConfig {
+type LegacyListItem = string | WithOptionalId<ListItem>;
+
+export interface LegacyConfig extends Omit<PdfConfigOverrides, 'habits' | 'todos' | 'specialDates'> {
   version?: string;
   alwaysOnSidebar?: boolean;
-  isLeftHanded?: boolean;
-  sidebarPosition?: SidebarPosition;
-  sidebarOffset?: number;
-  dayItineraries: object[];
+  habits?: LegacyListItem[];
+  todos?: LegacyListItem[];
   specialDates?: Record<string, string[]> | WithOptionalId<SpecialDate>[];
 }
 
 export function convertConfigToCurrentVersion(config: LegacyConfig): PdfConfigOverrides {
-  return convertToCurrentVersion(config) as PdfConfigOverrides;
-}
-
-function convertToCurrentVersion(config: LegacyConfig) {
   switch (config.version) {
     case CONFIG_VERSION_1:
-      return convertFromVersion3(convertFromVersion2(convertFromVersion1(config)));
+      convertFromVersion3(convertFromVersion2(convertFromVersion1(config)));
+      break;
 
     case CONFIG_VERSION_2:
-      return convertFromVersion3(convertFromVersion2(config));
+      convertFromVersion3(convertFromVersion2(config));
+      break;
 
     case CONFIG_VERSION_3:
-      return convertFromVersion3(config);
+      convertFromVersion3(config);
+      break;
 
     case CONFIG_CURRENT_VERSION:
     default:
-      return config;
+      break;
   }
+
+  return config as PdfConfigOverrides;
 }
 
 function convertFromVersion1(config: LegacyConfig) {
-  config.dayItineraries = config.dayItineraries.map((dayItinerary) => Object.assign({ isEnabled: true }, dayItinerary));
+  if (config.dayItineraries) {
+    config.dayItineraries = config.dayItineraries.map((dayItinerary) =>
+      Object.assign({ isEnabled: true }, dayItinerary),
+    );
+  }
+
   return config;
+}
+
+function toListItem(item: LegacyListItem): WithOptionalId<ListItem> {
+  return typeof item === 'string' ? { value: item } : item;
 }
 
 function convertFromVersion2(config: LegacyConfig) {
@@ -66,6 +77,14 @@ function convertFromVersion2(config: LegacyConfig) {
     );
   });
   config.specialDates = newSpecialDates;
+
+  if (config.habits) {
+    config.habits = config.habits.map(toListItem);
+  }
+  if (config.todos) {
+    config.todos = config.todos.map(toListItem);
+  }
+
   return config;
 }
 

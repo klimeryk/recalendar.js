@@ -6,14 +6,11 @@ export interface Identified {
 
 export type WithOptionalId<T extends Identified> = Omit<T, 'id'> & Partial<Identified>;
 
-export function wrapWithId<T extends Identified>(value: string | WithOptionalId<T>): T {
-  if (typeof value === 'object' && Object.hasOwn(value, 'id')) {
+export function wrapWithId<T extends Identified>(value: WithOptionalId<T>): T {
+  if (Object.hasOwn(value, 'id')) {
     return value as T;
   }
-  return {
-    id: nanoid(),
-    ...(typeof value === 'object' ? value : { value }),
-  } as T;
+  return { id: nanoid(), ...value } as T;
 }
 
 export function byId(idToSearchFor: string | number | undefined) {

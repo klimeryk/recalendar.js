@@ -1,6 +1,6 @@
 import dayjs, { type Dayjs } from 'dayjs/esm';
 import { ITINERARY_NEW_PAGE, type ItineraryItem } from '~/lib/itinerary-utils';
-import type PdfConfig from '~/pdf/config';
+import type { PdfConfig } from '~/pdf/config';
 
 interface CalendarRange {
   first: Dayjs;

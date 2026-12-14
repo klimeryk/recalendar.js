@@ -2,7 +2,7 @@ import { Document, StyleSheet } from '@react-pdf/renderer';
 import type { Dayjs } from 'dayjs/esm';
 import React from 'react';
 
-import type PdfConfig from '~/pdf/config';
+import type { PdfConfig } from '~/pdf/config';
 import { NOTO_SANS_CJK } from '~/pdf/lib/fonts';
 import DayPage from '~/pdf/pages/day';
 import LastPage from '~/pdf/pages/last';

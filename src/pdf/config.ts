@@ -1,7 +1,7 @@
 import dayjs from 'dayjs/esm';
 import { t } from 'i18next';
 
-import { getPageProperties, type PageProperties, type PageSize, REMARKABLE } from '~/lib/device-utils';
+import { getPageProperties, type PageProperties, REMARKABLE } from '~/lib/device-utils';
 import { type Identified, type WithOptionalId, wrapWithId } from '~/lib/id-utils';
 import { ITINERARY_ITEM, ITINERARY_LINES, type ItineraryItem } from '~/lib/itinerary-utils';
 import {
@@ -9,11 +9,10 @@ import {
   DEFAULT_LINE_HEIGHT_PIXELS,
   DEFAULT_LINE_OPACITY,
   LINED,
-  type LineStyle,
   type LineStyleSettings,
   normalizeLineStyle,
 } from '~/lib/line-styles';
-import { SIDEBAR_LEFT, type SidebarPosition, type SidebarSettings } from '~/lib/sidebar-utils';
+import { SIDEBAR_LEFT, type SidebarSettings } from '~/lib/sidebar-utils';
 import { EVENT_DAY_TYPE, HOLIDAY_DAY_TYPE, type SpecialDate } from '~/lib/special-dates-utils';
 import { LATO } from '~/pdf/lib/fonts';
 
@@ -54,25 +53,32 @@ export interface ConfigFields extends PageProperties, SidebarSettings, LineStyle
   specialDates: SpecialDate[];
 }
 
-type IdentifiedListField =
+export type ListField =
   | 'habits'
   | 'todos'
   | 'yearNotesItinerary'
   | 'monthItinerary'
   | 'weekRetrospectiveItinerary'
-  | 'specialDates'
-  | 'dayItineraries';
+  | 'specialDates';
 
-export interface PdfConfigOverrides extends Partial<Omit<ConfigFields, IdentifiedListField>> {
+export type PdfConfig = ConfigFields & {
+  isPreview?: boolean;
   language?: string;
-  habits?: (string | WithOptionalId<ListItem>)[];
-  todos?: (string | WithOptionalId<ListItem>)[];
-  yearNotesItinerary?: WithOptionalId<ItineraryItem>[];
-  monthItinerary?: WithOptionalId<ItineraryItem>[];
-  weekRetrospectiveItinerary?: WithOptionalId<ItineraryItem>[];
-  specialDates?: WithOptionalId<SpecialDate>[];
-  dayItineraries?: (Omit<DayItinerary, 'items'> & { items: WithOptionalId<ItineraryItem>[] })[];
+};
+
+interface DayItineraryInput extends Omit<DayItinerary, 'items'> {
+  items: WithOptionalId<ItineraryItem>[];
 }
+
+type ConfigInput = Omit<ConfigFields, ListField | 'dayItineraries'> & {
+  [F in ListField]: WithOptionalId<ConfigFields[F][number]>[];
+} & {
+  dayItineraries: DayItineraryInput[];
+};
+
+export type PdfConfigOverrides = Partial<ConfigInput> & {
+  language?: string;
+};
 
 const CONFIG_FIELDS = Object.keys({
   device: true,
@@ -124,66 +130,51 @@ export function pickConfigFields(object: ConfigFields): ConfigFields {
   ) as unknown as ConfigFields;
 }
 
-function withIds<T extends Identified>(items: (string | WithOptionalId<T>)[]): T[] {
+function withIds<T extends Identified>(items: WithOptionalId<T>[]): T[] {
   return items.map((item) => wrapWithId<T>(item));
 }
 
-class PdfConfig implements ConfigFields {
-  device: string;
-  dpi: number;
-  pageSize: PageSize;
-  fontFamily: string;
-  year: number;
-  month: number;
-  firstDayOfWeek: number;
-  monthCount: number;
-  weekendDays: number[];
-  isLeftHanded: boolean;
-  sidebarPosition: SidebarPosition;
-  sidebarOffset: number;
-  isYearNotesEnabled: boolean;
-  yearNotesItinerary: ItineraryItem[];
-  isMonthOverviewEnabled: boolean;
-  habits: ListItem[];
-  monthItinerary: ItineraryItem[];
-  isWeekOverviewEnabled: boolean;
-  todos: ListItem[];
-  dayItineraries: DayItinerary[];
-  isWeekRetrospectiveEnabled: boolean;
-  weekRetrospectiveItinerary: ItineraryItem[];
-  specialDates: SpecialDate[];
-  lineStyle: LineStyle;
-  lineHeightPixels: number;
-  lineSpacingPixels: number;
-  lineOpacity: number;
-  isPreview?: boolean;
-  language?: string;
+function getDefaultConfig(): ConfigInput {
+  const firstDayOfWeek = dayjs.localeData().firstDayOfWeek();
+  const device = REMARKABLE;
+  const { dpi, pageSize } = getPageProperties(device);
 
-  constructor(configOverrides: PdfConfigOverrides = {}) {
-    this.year = dayjs().year();
-    this.month = 0;
-    this.firstDayOfWeek = dayjs.localeData().firstDayOfWeek();
-    this.weekendDays = [0, 6];
-    this.isLeftHanded = false;
-    this.sidebarPosition = SIDEBAR_LEFT;
-    this.sidebarOffset = 0;
-    this.monthCount = 12;
-    this.fontFamily = LATO;
-    this.isYearNotesEnabled = true;
-    this.yearNotesItinerary = withIds<ItineraryItem>([
+  let dayOfWeek = firstDayOfWeek;
+  const dayItineraries = [...Array(7).keys()].map(() => {
+    const itinerary: DayItineraryInput = {
+      dayOfWeek,
+      items: [{ type: ITINERARY_LINES, value: 50 }],
+      isEnabled: true,
+    };
+    dayOfWeek = ++dayOfWeek % 7;
+    return itinerary;
+  });
+
+  return {
+    year: dayjs().year(),
+    month: 0,
+    firstDayOfWeek,
+    weekendDays: [0, 6],
+    isLeftHanded: false,
+    sidebarPosition: SIDEBAR_LEFT,
+    sidebarOffset: 0,
+    monthCount: 12,
+    fontFamily: LATO,
+    isYearNotesEnabled: true,
+    yearNotesItinerary: [
       {
         type: ITINERARY_LINES,
         value: 50,
       },
-    ]);
-    this.isMonthOverviewEnabled = true;
-    this.habits = withIds<ListItem>([
-      t('habits.example1', { ns: 'config' }),
-      t('habits.example2', { ns: 'config' }),
-      t('habits.example3', { ns: 'config' }),
-      t('habits.example4', { ns: 'config' }),
-    ]);
-    this.monthItinerary = withIds<ItineraryItem>([
+    ],
+    isMonthOverviewEnabled: true,
+    habits: [
+      { value: t('habits.example1', { ns: 'config' }) },
+      { value: t('habits.example2', { ns: 'config' }) },
+      { value: t('habits.example3', { ns: 'config' }) },
+      { value: t('habits.example4', { ns: 'config' }) },
+    ],
+    monthItinerary: [
       {
         type: ITINERARY_ITEM,
         value: t('month.goal', { ns: 'config' }),
@@ -200,32 +191,21 @@ class PdfConfig implements ConfigFields {
         type: ITINERARY_LINES,
         value: 50,
       },
-    ]);
-    this.isWeekOverviewEnabled = true;
-    this.todos = withIds<ListItem>([t('todos.example1', { ns: 'config' }), t('todos.example2', { ns: 'config' })]);
-
-    let dayOfWeek = this.firstDayOfWeek;
-    this.dayItineraries = [...Array(7).keys()].map(() => {
-      const itinerary = {
-        dayOfWeek,
-        items: withIds<ItineraryItem>([{ type: ITINERARY_LINES, value: 50 }]),
-        isEnabled: true,
-      };
-      dayOfWeek = ++dayOfWeek % 7;
-      return itinerary;
-    });
-    this.isWeekRetrospectiveEnabled = true;
-    this.weekRetrospectiveItinerary = withIds<ItineraryItem>([
+    ],
+    isWeekOverviewEnabled: true,
+    todos: [{ value: t('todos.example1', { ns: 'config' }) }, { value: t('todos.example2', { ns: 'config' }) }],
+    dayItineraries,
+    isWeekRetrospectiveEnabled: true,
+    weekRetrospectiveItinerary: [
       {
         type: ITINERARY_LINES,
         value: 50,
       },
-    ]);
-    this.device = REMARKABLE;
-    const { dpi, pageSize } = getPageProperties(this.device);
-    this.dpi = dpi;
-    this.pageSize = pageSize;
-    this.specialDates = withIds<SpecialDate>([
+    ],
+    device,
+    dpi,
+    pageSize,
+    specialDates: [
       {
         date: '01-01',
         value: t('special-dates.example1', { ns: 'config' }),
@@ -256,34 +236,28 @@ class PdfConfig implements ConfigFields {
         value: t('special-dates.example6', { ns: 'config' }),
         type: EVENT_DAY_TYPE,
       },
-    ]);
-    this.lineStyle = LINED;
-    this.lineHeightPixels = DEFAULT_LINE_HEIGHT_PIXELS;
-    this.lineSpacingPixels = AUTOMATIC_SPACING;
-    this.lineOpacity = DEFAULT_LINE_OPACITY;
-
-    if (Object.keys(configOverrides).length !== 0) {
-      Object.assign(this, configOverrides);
-    }
-
-    this.lineStyle = normalizeLineStyle(this.lineStyle);
-
-    this.ensureUniqueIds();
-  }
-
-  ensureUniqueIds() {
-    this.habits = withIds(this.habits);
-    this.monthItinerary = withIds(this.monthItinerary);
-    this.specialDates = withIds(this.specialDates);
-    this.todos = withIds(this.todos);
-    this.weekRetrospectiveItinerary = withIds(this.weekRetrospectiveItinerary);
-    this.yearNotesItinerary = withIds(this.yearNotesItinerary);
-
-    this.dayItineraries = this.dayItineraries.map((dayItinerary) => {
-      dayItinerary.items = withIds(dayItinerary.items);
-      return dayItinerary;
-    });
-  }
+    ],
+    lineStyle: LINED,
+    lineHeightPixels: DEFAULT_LINE_HEIGHT_PIXELS,
+    lineSpacingPixels: AUTOMATIC_SPACING,
+    lineOpacity: DEFAULT_LINE_OPACITY,
+  };
 }
 
-export default PdfConfig;
+export function createPdfConfig(overrides: PdfConfigOverrides = {}): PdfConfig {
+  const config = { ...getDefaultConfig(), ...overrides };
+  return {
+    ...config,
+    lineStyle: normalizeLineStyle(config.lineStyle),
+    habits: withIds<ListItem>(config.habits),
+    todos: withIds<ListItem>(config.todos),
+    yearNotesItinerary: withIds<ItineraryItem>(config.yearNotesItinerary),
+    monthItinerary: withIds<ItineraryItem>(config.monthItinerary),
+    weekRetrospectiveItinerary: withIds<ItineraryItem>(config.weekRetrospectiveItinerary),
+    specialDates: withIds<SpecialDate>(config.specialDates),
+    dayItineraries: config.dayItineraries.map((dayItinerary) => ({
+      ...dayItinerary,
+      items: withIds<ItineraryItem>(dayItinerary.items),
+    })),
+  };
+}

@@ -3,7 +3,7 @@ import React from 'react';
 import { Trans, type WithTranslation, withTranslation } from 'react-i18next';
 
 import { getPageSizeInPoints } from '~/lib/device-utils';
-import type PdfConfig from '~/pdf/config';
+import type { PdfConfig } from '~/pdf/config';
 import { pageStyle } from '~/pdf/styles';
 
 interface LastPageProps extends WithTranslation {

@@ -1,3 +1,4 @@
+import dayjs from 'dayjs/esm';
 import React from 'react';
 import Alert from 'react-bootstrap/Alert';
 import Button from 'react-bootstrap/Button';
@@ -13,7 +14,7 @@ import { ATTACHMENT_ENCRYPTED, ATTACHMENT_OK, ATTACHMENT_WRONG_PASSWORD, getJson
 import { convertConfigToCurrentVersion, type LegacyConfig } from '~/lib/config-compat';
 import type { WithOptionalId } from '~/lib/id-utils';
 import { ITINERARY_ITEM, ITINERARY_LINES, ITINERARY_NEW_PAGE, type ItineraryItem } from '~/lib/itinerary-utils';
-import PdfConfig, { CONFIG_FILE, type PdfConfigOverrides } from '~/pdf/config';
+import { CONFIG_FILE, createPdfConfig, type PdfConfig, type PdfConfigOverrides } from '~/pdf/config';
 
 const STATUS_EMPTY = 'EMPTY';
 const STATUS_LOADING = 'LOADING';
@@ -54,15 +55,10 @@ class ConfigurationSelector extends React.PureComponent<ConfigurationSelectorPro
 
   pendingFileData: ArrayBuffer | null = null;
 
-  getDefaultFirstDayOfWeek() {
-    const config = new PdfConfig();
-    return config.firstDayOfWeek;
-  }
-
   handleTemplateSelect = (event: React.MouseEvent<HTMLElement>) => {
     const { t } = this.props;
     const configOverrides: PdfConfigOverrides = {};
-    let dayOfWeek = this.getDefaultFirstDayOfWeek();
+    let dayOfWeek = dayjs.localeData().firstDayOfWeek();
 
     switch (event.currentTarget.dataset.template) {
       case TEMPLATE_BASIC:
@@ -148,7 +144,7 @@ class ConfigurationSelector extends React.PureComponent<ConfigurationSelectorPro
         return;
     }
 
-    const config = new PdfConfig(configOverrides);
+    const config = createPdfConfig(configOverrides);
 
     this.props.onConfigChange(config);
   };
@@ -250,7 +246,7 @@ class ConfigurationSelector extends React.PureComponent<ConfigurationSelectorPro
       hasReusedPassword: !!password,
     });
 
-    const newConfig = new PdfConfig(convertConfigToCurrentVersion(data as LegacyConfig));
+    const newConfig = createPdfConfig(convertConfigToCurrentVersion(data as LegacyConfig));
     this.props.onConfigChange(newConfig, password);
   }
 

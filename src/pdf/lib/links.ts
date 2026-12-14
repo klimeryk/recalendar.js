@@ -1,8 +1,7 @@
 import type { Dayjs } from 'dayjs/esm';
 
 import { getWeekId } from '~/lib/date';
-import type PdfConfig from '~/pdf/config';
-import { byDayOfWeek } from '~/pdf/config';
+import { byDayOfWeek, type PdfConfig } from '~/pdf/config';
 import { isRendered } from '~/pdf/utils';
 
 export function dayPageLink(date: Dayjs, config: PdfConfig) {

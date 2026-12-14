@@ -41,8 +41,14 @@ import { addItem, cloneItems, moveItem, removeItem, updateItem } from '~/lib/lis
 import { createPdfGenerator, type PasswordOptions, type PdfWorkerRequest } from '~/lib/pdf-generator';
 import { isHorizontalSidebar, SIDEBAR_LEFT, SIDEBAR_RIGHT } from '~/lib/sidebar-utils';
 import type { SpecialDate } from '~/lib/special-dates-utils';
-import type PdfConfig from '~/pdf/config';
-import { byDayOfWeek, type ConfigFields, type DayItinerary, pickConfigFields } from '~/pdf/config';
+import {
+  byDayOfWeek,
+  type ConfigFields,
+  type DayItinerary,
+  type ListItem,
+  type PdfConfig,
+  pickConfigFields,
+} from '~/pdf/config';
 
 import 'bootstrap/dist/css/bootstrap.min.css';
 import '~/theme.css';
@@ -266,7 +272,7 @@ class Configuration extends React.PureComponent<ConfigurationProps, Configuratio
   };
 
   handleItemAdd: DatasetEventHandler = ({ currentTarget: { dataset } }) => {
-    this.updateList(dataset.field, (items) => addItem(items, ''));
+    this.updateList(dataset.field, (items) => addItem(items as ListItem[], { value: '' }));
   };
 
   handleItineraryAdd: DatasetEventHandler = ({ currentTarget: { dataset } }) => {

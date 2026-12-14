@@ -9,7 +9,7 @@ import { utf8ToBase64 } from '~/lib/base64';
 import { encryptPdf } from '~/lib/encryption';
 import { Font, pdf } from '~/lib/pdf';
 import type { PdfWorkerRequest, PdfWorkerResponse } from '~/lib/pdf-generator';
-import PdfConfig, { CONFIG_CURRENT_VERSION, CONFIG_FILE, pickConfigFields, type SavedConfig } from '~/pdf/config';
+import { CONFIG_CURRENT_VERSION, CONFIG_FILE, createPdfConfig, pickConfigFields, type SavedConfig } from '~/pdf/config';
 import { AVAILABLE_FONTS, getCJKFontDefinition, getFontDefinition } from '~/pdf/lib/fonts';
 import RecalendarPdf from '~/pdf/recalendar';
 import '~/config/dayjs';
@@ -44,7 +44,7 @@ Font.registerEmojiSource({
 });
 
 self.onmessage = ({ data }: MessageEvent<PdfWorkerRequest>) => {
-  const config = new PdfConfig(pickConfigFields(data));
+  const config = createPdfConfig(pickConfigFields(data));
 
   const { firstDayOfWeek, language, isPreview, password, isPasswordEnabledInPreview } = data;
   config.isPreview = isPreview;

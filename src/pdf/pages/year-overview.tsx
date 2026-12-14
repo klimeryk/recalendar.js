@@ -5,7 +5,7 @@ import React from 'react';
 import { getPageSizeInPoints } from '~/lib/device-utils';
 import { getHorizontalSidebarOffset } from '~/lib/sidebar-utils';
 import MiniCalendar, { HIGHLIGHT_NONE, MINI_CALENDAR_WIDTH } from '~/pdf/components/mini-calendar';
-import type PdfConfig from '~/pdf/config';
+import type { PdfConfig } from '~/pdf/config';
 import { yearNotesLink, yearOverviewLink } from '~/pdf/lib/links';
 import { type Style, sidebarPadding } from '~/pdf/styles';
 

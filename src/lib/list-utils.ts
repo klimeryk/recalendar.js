@@ -2,7 +2,7 @@ import { arrayMove } from '@dnd-kit/sortable';
 
 import { byId, type Identified, type WithOptionalId, wrapWithId } from '~/lib/id-utils';
 
-export function addItem<T extends Identified>(items: T[], item: string | WithOptionalId<T>): T[] {
+export function addItem<T extends Identified>(items: T[], item: WithOptionalId<T>): T[] {
   return [...items, wrapWithId<T>(item)];
 }
 
