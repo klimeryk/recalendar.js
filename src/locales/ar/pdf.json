@@ -1,0 +1,28 @@
+{
+  "calendar": {
+    "header": {
+      "week-number": "أ#",
+      "retrospective": "م"
+    },
+    "body": {
+      "retrospective": "م"
+    }
+  },
+  "page": {
+    "month": {
+      "habits": {
+        "title": "العادات"
+      }
+    },
+    "week": {
+      "title": "الأسبوع"
+    },
+    "retrospective": {
+      "title": "مراجعة الأسبوع"
+    },
+    "last": {
+      "title": "أُنشئ باستخدام <recalendar>https://recalendar.me/</recalendar>",
+      "subtitle": "يمكنك رفع هذا الملف PDF هناك مرة أخرى لتحميل الإعدادات نفسها التي استُخدمت في إنشائه، وتوليد تقويم مشابه للسنة الجديدة بسرعة!"
+    }
+  }
+}
