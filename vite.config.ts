@@ -1,4 +1,3 @@
-import path from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 import i18nextLoader from 'vite-plugin-i18next-loader';
@@ -18,9 +17,7 @@ export default defineConfig({
   },
   plugins: [i18nextLoader({ paths: ['./src/locales'], namespaceResolution: 'basename' }), reactPlugin()],
   resolve: {
-    alias: {
-      '~': path.resolve(import.meta.dirname, 'src'),
-    },
+    tsconfigPaths: true,
   },
   worker: {
     format: 'es',
