@@ -1,5 +1,4 @@
 import dayjs from 'dayjs/esm';
-import { saveAs } from 'file-saver';
 import i18n, { changeLanguage } from 'i18next';
 import React from 'react';
 import Accordion from 'react-bootstrap/Accordion';
@@ -26,6 +25,7 @@ import SpecialDates from '~/configuration-form/special-dates';
 import ToggleSection from '~/configuration-form/toggle-section';
 import type { DayItineraryHandlers, FieldChangeHandler, ListHandlers, ToggleHandler } from '~/configuration-form/types';
 import { CUSTOM, getPageProperties, getSidebarOffset } from '~/lib/device-utils';
+import { downloadBlob } from '~/lib/download';
 import type { Identified } from '~/lib/id-utils';
 import type { ItineraryItem } from '~/lib/itinerary-utils';
 import { addItem, cloneItems, moveItem, removeItem, updateItem } from '~/lib/list-utils';
@@ -300,7 +300,7 @@ class Configuration extends React.PureComponent<ConfigurationProps, Configuratio
 
     const { blob, duration } = await this.pdfGenerator.generate(this.getWorkerMessage(false));
     this.setState({ isGeneratingPdf: false, lastFullTime: duration });
-    saveAs(blob, 'recalendar.pdf');
+    downloadBlob(blob, 'recalendar.pdf');
   };
 
   renderConfigurationForm() {
