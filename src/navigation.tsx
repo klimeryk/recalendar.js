@@ -7,7 +7,7 @@ import Navbar from 'react-bootstrap/Navbar';
 import Stack from 'react-bootstrap/Stack';
 import { type WithTranslation, withTranslation } from 'react-i18next';
 
-import { getFullySupportedLocales, getPartiallySupportedLocales } from '~/config/i18n';
+import { type FullLocale, getFullySupportedLocales, getPartiallySupportedLocales } from '~/config/i18n';
 import { CONFIGURATOR_PATH, FAQ_PATH, FEATURES_PATH, HOME_PATH } from '~/lib/paths';
 
 interface NavigationState {
@@ -36,10 +36,10 @@ class Navigation extends React.Component<WithTranslation, NavigationState> {
     this.setState({ language: newLanguage });
   };
 
-  renderLanguageOption = (language: string) => {
+  renderLanguageOption = (language: FullLocale) => {
     return (
       <option key={language} value={language}>
-        {this.props.t('language.' + language)}
+        {this.props.t(`language.${language}`)}
       </option>
     );
   };

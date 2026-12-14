@@ -24,7 +24,7 @@ export const HIGHLIGHT_NONE = 'HIGHLIGHT_NONE';
 
 type HighlightMode = typeof HIGHLIGHT_WEEK | typeof HIGHLIGHT_DAY | typeof HIGHLIGHT_NONE;
 
-interface MiniCalendarProps extends WithTranslation, PdfPageProps {
+interface MiniCalendarProps extends WithTranslation<'pdf'>, PdfPageProps {
   highlightMode: HighlightMode;
   showArrows: boolean;
 }

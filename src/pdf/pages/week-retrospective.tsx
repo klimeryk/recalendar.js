@@ -12,7 +12,7 @@ import { content, pageStyle } from '~/pdf/styles';
 import type { PdfPageProps } from '~/pdf/types';
 import { splitItemsByPages } from '~/pdf/utils';
 
-type WeekRetrospectivePageProps = WithTranslation & PdfPageProps;
+type WeekRetrospectivePageProps = WithTranslation<'pdf'> & PdfPageProps;
 
 class WeekRetrospectivePage extends React.Component<WeekRetrospectivePageProps> {
   styles = StyleSheet.create({ content, page: pageStyle(this.props.config) });

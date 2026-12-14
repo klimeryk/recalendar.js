@@ -1,8 +1,21 @@
 import dayjs from 'dayjs/esm';
 import dayjsLocales from 'dayjs/locale.json';
-import type { InitOptions } from 'i18next';
+import type { FlatNamespace, InitOptions } from 'i18next';
 
-export function i18nConfiguration(namespaces: string[]): InitOptions {
+import type app from '~/locales/en/app.json';
+import type config from '~/locales/en/config.json';
+import type pdf from '~/locales/en/pdf.json';
+
+declare module 'i18next' {
+  interface CustomTypeOptions {
+    defaultNS: 'app';
+    resources: { app: typeof app; config: typeof config; pdf: typeof pdf };
+  }
+}
+
+export type FullLocale = Exclude<keyof (typeof app)['language'], 'label' | 'full' | 'partial'>;
+
+export function i18nConfiguration(namespaces: FlatNamespace[]): InitOptions {
   return {
     debug: import.meta.env.DEV,
     fallbackLng: 'en',
@@ -18,7 +31,7 @@ export function i18nConfiguration(namespaces: string[]): InitOptions {
 
 export function getFullySupportedLocales() {
   const locales = Object.keys(import.meta.glob('../locales/**/app.json', { eager: true }))
-    .map((file) => file.match(/locales\/(.+)\/app\.json$/)?.[1])
+    .map((file) => file.match(/locales\/(.+)\/app\.json$/)?.[1] as FullLocale | undefined)
     .filter((locale) => locale !== undefined);
 
   const uniqueLocales = [...new Set(locales)];
@@ -30,9 +43,9 @@ export function getFullySupportedLocales() {
 }
 
 export function getPartiallySupportedLocales() {
-  const fullySupportedLocales = getFullySupportedLocales();
+  const fullySupportedLocales = new Set<string>(getFullySupportedLocales());
   return dayjsLocales
-    .filter(({ key }) => !fullySupportedLocales.includes(key))
+    .filter(({ key }) => !fullySupportedLocales.has(key))
     .sort((languageA, languageB) => languageA.name.localeCompare(languageB.name));
 }
 

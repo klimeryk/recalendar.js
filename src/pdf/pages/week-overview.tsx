@@ -12,7 +12,7 @@ import { dayPageLink, weekOverviewLink } from '~/pdf/lib/links';
 import { content, pageStyle } from '~/pdf/styles';
 import type { PdfPageProps } from '~/pdf/types';
 
-type WeekOverviewPageProps = WithTranslation & PdfPageProps;
+type WeekOverviewPageProps = WithTranslation<'pdf'> & PdfPageProps;
 
 class WeekOverviewPage extends React.Component<WeekOverviewPageProps> {
   styles = StyleSheet.create({

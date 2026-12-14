@@ -10,7 +10,7 @@ import Stack from 'react-bootstrap/Stack';
 import { Trans, useTranslation } from 'react-i18next';
 
 import PrefixIcon from '~/components/prefix-icon';
-import { ITINERARY_PREFIXES, normalizePrefix } from '~/lib/itinerary-prefixes';
+import { ITINERARY_PREFIXES, type ItineraryPrefix, normalizePrefix } from '~/lib/itinerary-prefixes';
 import {
   ITINERARY_ITEM,
   ITINERARY_LINES,
@@ -42,7 +42,7 @@ function SortableItineraryRow({
   const prefix = normalizePrefix(storedPrefix);
   const { attributes, listeners, setNodeRef, style } = useSortableRow(id);
 
-  function prefixLabel(option: string) {
+  function prefixLabel(option: ItineraryPrefix) {
     return option ? t(`configuration.itinerary.prefix.icon.${option}`) : t('configuration.itinerary.prefix.none');
   }
 

@@ -28,6 +28,8 @@ const TEMPLATE_ADVANCED = 'advanced';
 const TEMPLATE_BLANK = 'blank';
 const TEMPLATE_MINIMALISTIC = 'minimalistic';
 
+type Template = typeof TEMPLATE_BASIC | typeof TEMPLATE_ADVANCED | typeof TEMPLATE_BLANK | typeof TEMPLATE_MINIMALISTIC;
+
 type Status =
   | typeof STATUS_EMPTY
   | typeof STATUS_LOADING
@@ -310,7 +312,7 @@ class ConfigurationSelector extends React.PureComponent<ConfigurationSelectorPro
     }
   }
 
-  renderButton = ({ template, style }: { template: string; style: string }) => {
+  renderButton = ({ template, style }: { template: Template; style: string }) => {
     const { t } = this.props;
     return (
       <OverlayTrigger
@@ -331,12 +333,14 @@ class ConfigurationSelector extends React.PureComponent<ConfigurationSelectorPro
       <Stack>
         <Form.Label>{t('configuration.selector.template.label')}</Form.Label>
         <ButtonGroup aria-label="Config templates">
-          {[
-            { template: TEMPLATE_BASIC, style: 'info' },
-            { template: TEMPLATE_ADVANCED, style: 'primary' },
-            { template: TEMPLATE_BLANK, style: 'secondary' },
-            { template: TEMPLATE_MINIMALISTIC, style: 'dark' },
-          ].map(this.renderButton)}
+          {(
+            [
+              { template: TEMPLATE_BASIC, style: 'info' },
+              { template: TEMPLATE_ADVANCED, style: 'primary' },
+              { template: TEMPLATE_BLANK, style: 'secondary' },
+              { template: TEMPLATE_MINIMALISTIC, style: 'dark' },
+            ] as const
+          ).map(this.renderButton)}
         </ButtonGroup>
         <Form.Group controlId="configurationFile" className="mt-3">
           <Form.Label>{t('configuration.selector.upload.label')}</Form.Label>

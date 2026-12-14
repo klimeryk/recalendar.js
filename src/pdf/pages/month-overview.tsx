@@ -20,7 +20,7 @@ const MIN_HABIT_SQUARE_WIDTH = 4;
 const MIN_HABIT_COLUMN_WIDTH = 40;
 const MAX_HABIT_COLUMN_WIDTH = 150;
 
-type MonthOverviewPageProps = WithTranslation & PdfPageProps;
+type MonthOverviewPageProps = WithTranslation<'pdf'> & PdfPageProps;
 
 function createStyles(config: PdfConfig) {
   const [pageWidth] = getPageSizeInPoints(config);

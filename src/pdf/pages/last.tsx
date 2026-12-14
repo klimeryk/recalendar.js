@@ -6,7 +6,7 @@ import { getPageSizeInPoints } from '~/lib/device-utils';
 import type { PdfConfig } from '~/pdf/config';
 import { pageStyle } from '~/pdf/styles';
 
-interface LastPageProps extends WithTranslation {
+interface LastPageProps extends WithTranslation<'pdf'> {
   config: PdfConfig;
 }
 
@@ -38,6 +38,7 @@ class LastPage extends React.Component<LastPageProps> {
           <View style={this.styles.center}>
             <Text style={this.styles.title}>
               <Trans
+                t={t}
                 i18nKey="page.last.title"
                 components={{
                   recalendar: <Link src="https://recalendar.me" />,

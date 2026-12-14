@@ -255,7 +255,7 @@ class SpecialDates extends React.PureComponent<SpecialDatesProps, SpecialDatesSt
                 <ListGroup.Item key={id} className="ps-0 pe-0">
                   <Stack direction="horizontal" gap={3}>
                     <span>
-                      <strong>{t('configuration.special-dates.type.' + type)}: </strong>
+                      <strong>{t(`configuration.special-dates.type.${type}`)}: </strong>
                       {value}
                     </span>
                     {this.renderRemoveButton(id)}
@@ -327,8 +327,8 @@ class SpecialDates extends React.PureComponent<SpecialDatesProps, SpecialDatesSt
         onChange={this.onChange}
         aria-label="Default select example"
       >
-        <option value={EVENT_DAY_TYPE}>{t('configuration.special-dates.type.' + EVENT_DAY_TYPE)}</option>
-        <option value={HOLIDAY_DAY_TYPE}>{t('configuration.special-dates.type.' + HOLIDAY_DAY_TYPE)}</option>
+        <option value={EVENT_DAY_TYPE}>{t(`configuration.special-dates.type.${EVENT_DAY_TYPE}`)}</option>
+        <option value={HOLIDAY_DAY_TYPE}>{t(`configuration.special-dates.type.${HOLIDAY_DAY_TYPE}`)}</option>
       </Form.Select>
     );
   };
