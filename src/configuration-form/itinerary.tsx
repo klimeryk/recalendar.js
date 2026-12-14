@@ -1,15 +1,4 @@
-import {
-  closestCenter,
-  DndContext,
-  type DragEndEvent,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
-import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import React from 'react';
-import Alert from 'react-bootstrap/Alert';
 import Button from 'react-bootstrap/Button';
 import ButtonGroup from 'react-bootstrap/ButtonGroup';
 import Stack from 'react-bootstrap/Stack';
@@ -23,6 +12,7 @@ import {
   type ItineraryType,
 } from '~/lib/itinerary-utils';
 import SortableItineraryRow from './sortable-itinerary-row';
+import SortableList from './sortable-list';
 import type { ListHandlers } from './types';
 
 interface ItineraryProps extends ListHandlers<ItineraryItem> {
@@ -32,12 +22,6 @@ interface ItineraryProps extends ListHandlers<ItineraryItem> {
 
 function Itinerary({ itinerary, onAdd, onChange, onCopy, onMove, onRemove }: ItineraryProps) {
   const { t } = useTranslation('app');
-
-  function handleDragEnd({ active, over }: DragEndEvent) {
-    if (over && active.id !== over.id) {
-      onMove(active.id, over.id);
-    }
-  }
 
   function handleAdd(type: ItineraryType) {
     onAdd(createItineraryItem(type));
@@ -57,26 +41,14 @@ function Itinerary({ itinerary, onAdd, onChange, onCopy, onMove, onRemove }: Iti
     );
   }
 
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
   return (
     <>
-      <Stack gap={2}>
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-          <SortableContext items={itinerary} strategy={verticalListSortingStrategy}>
-            {itinerary.map(renderRow)}
-            {itinerary.length === 0 && (
-              <Alert variant="secondary" className="mb-0">
-                {t('configuration.itinerary.empty')}
-              </Alert>
-            )}
-          </SortableContext>
-        </DndContext>
-      </Stack>
+      <SortableList
+        items={itinerary}
+        onMove={onMove}
+        renderItem={renderRow}
+        emptyMessage={t('configuration.itinerary.empty')}
+      />
       <Stack direction="horizontal" className="mt-3" gap={3}>
         <ButtonGroup>
           <Button variant="outline-secondary" onClick={() => handleAdd(ITINERARY_ITEM)}>

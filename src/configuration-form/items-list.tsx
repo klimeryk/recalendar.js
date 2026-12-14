@@ -1,22 +1,12 @@
-import {
-  closestCenter,
-  DndContext,
-  type DragEndEvent,
-  KeyboardSensor,
-  PointerSensor,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
-import { SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import React from 'react';
 import Accordion from 'react-bootstrap/Accordion';
-import Alert from 'react-bootstrap/Alert';
 import Button from 'react-bootstrap/Button';
 import Stack from 'react-bootstrap/Stack';
 import { useTranslation } from 'react-i18next';
 
 import type { ListItem } from '~/pdf/config';
 import SortableItem from './sortable-item';
+import SortableList from './sortable-list';
 import type { ListHandlers } from './types';
 
 interface ItemsListProps extends ListHandlers<ListItem> {
@@ -28,19 +18,6 @@ interface ItemsListProps extends ListHandlers<ListItem> {
 function ItemsList({ eventKey, items, title, onAdd, onChange, onMove, onRemove }: ItemsListProps) {
   const { t } = useTranslation('app');
 
-  const sensors = useSensors(
-    useSensor(PointerSensor),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
-
-  function handleDragEnd({ active, over }: DragEndEvent) {
-    if (over && active.id !== over.id) {
-      onMove(active.id, over.id);
-    }
-  }
-
   function renderItem({ id, value }: ListItem) {
     return <SortableItem key={id} id={id} value={value} onChange={onChange} onRemove={onRemove} />;
   }
@@ -49,18 +26,12 @@ function ItemsList({ eventKey, items, title, onAdd, onChange, onMove, onRemove }
     <Accordion.Item eventKey={eventKey}>
       <Accordion.Header>{title}</Accordion.Header>
       <Accordion.Body>
-        <Stack gap={2}>
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-            <SortableContext items={items} strategy={verticalListSortingStrategy}>
-              {items.map(renderItem)}
-              {items.length === 0 && (
-                <Alert variant="secondary" className="mb-0">
-                  {t('configuration.items-list.empty')}
-                </Alert>
-              )}
-            </SortableContext>
-          </DndContext>
-        </Stack>
+        <SortableList
+          items={items}
+          onMove={onMove}
+          renderItem={renderItem}
+          emptyMessage={t('configuration.items-list.empty')}
+        />
         <Stack direction="horizontal" className="mt-3">
           <Button variant="outline-secondary" onClick={() => onAdd({ value: '' })}>
             {t('configuration.items-list.button.item')}

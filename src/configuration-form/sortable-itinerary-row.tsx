@@ -1,5 +1,3 @@
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
 import React from 'react';
 import Button from 'react-bootstrap/Button';
 import Dropdown from 'react-bootstrap/Dropdown';
@@ -20,6 +18,7 @@ import {
   type ItineraryItem,
   type ItineraryType,
 } from '~/lib/itinerary-utils';
+import DragHandle, { useSortableRow } from './drag-handle';
 import type { ListHandlers } from './types';
 
 const DATE_FORMATS_URL = 'https://day.js.org/docs/en/display/format#list-of-all-available-formats';
@@ -41,14 +40,7 @@ function SortableItineraryRow({
 }: SortableItineraryRowProps) {
   const { t } = useTranslation('app');
   const prefix = normalizePrefix(storedPrefix);
-  const { attributes, listeners, setNodeRef, transform, transition } = useSortable({ id });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-  };
-
-  const reorderLabel = t('configuration.items-list.button.reorder');
+  const { attributes, listeners, setNodeRef, style } = useSortableRow(id);
 
   function prefixLabel(option: string) {
     return option ? t(`configuration.itinerary.prefix.icon.${option}`) : t('configuration.itinerary.prefix.none');
@@ -176,26 +168,7 @@ function SortableItineraryRow({
 
   return (
     <Stack direction="horizontal" ref={setNodeRef} style={style}>
-      <Button
-        className="grab-handle"
-        variant="link"
-        aria-label={reorderLabel}
-        title={reorderLabel}
-        {...attributes}
-        {...listeners}
-      >
-        <svg
-          xmlns="http://www.w3.org/2000/svg"
-          aria-hidden="true"
-          width="16"
-          height="16"
-          fill="currentColor"
-          className="bi bi-grip-vertical"
-          viewBox="0 0 16 16"
-        >
-          <path d="M7 2a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 5a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zM7 8a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm-3 3a1 1 0 1 1-2 0 1 1 0 0 1 2 0zm3 0a1 1 0 1 1-2 0 1 1 0 0 1 2 0z" />
-        </svg>
-      </Button>
+      <DragHandle attributes={attributes} listeners={listeners} />
       <InputGroup>
         {type !== ITINERARY_NEW_PAGE && renderPrefixPicker()}
         {renderRow()}
