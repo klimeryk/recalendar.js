@@ -113,6 +113,11 @@ export const CONFIG_VERSION_3 = 'v3';
 export const CONFIG_VERSION_4 = 'v4';
 export const CONFIG_CURRENT_VERSION = CONFIG_VERSION_4;
 
+export interface SavedConfig extends ConfigFields {
+  version: string;
+  language: string;
+}
+
 export function pickConfigFields(object: ConfigFields): ConfigFields {
   return Object.fromEntries(
     CONFIG_FIELDS.filter((field) => object[field] !== undefined).map((field) => [field, object[field]]),

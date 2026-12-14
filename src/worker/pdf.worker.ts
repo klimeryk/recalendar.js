@@ -9,7 +9,7 @@ import { utf8ToBase64 } from '~/lib/base64';
 import { encryptPdf } from '~/lib/encryption';
 import { Font, pdf } from '~/lib/pdf';
 import type { PdfWorkerRequest, PdfWorkerResponse } from '~/lib/pdf-generator';
-import PdfConfig, { CONFIG_CURRENT_VERSION, CONFIG_FILE, type ConfigFields, pickConfigFields } from '~/pdf/config';
+import PdfConfig, { CONFIG_CURRENT_VERSION, CONFIG_FILE, pickConfigFields, type SavedConfig } from '~/pdf/config';
 import { AVAILABLE_FONTS, getCJKFontDefinition, getFontDefinition } from '~/pdf/lib/fonts';
 import RecalendarPdf from '~/pdf/recalendar';
 import '~/config/dayjs';
@@ -26,9 +26,8 @@ i18n
     resources,
   });
 
-function encodeConfig(data: ConfigFields) {
-  const dataWithVersion = Object.assign({ version: CONFIG_CURRENT_VERSION }, data);
-  return 'data:text/plain;base64,' + utf8ToBase64(JSON.stringify(dataWithVersion));
+function encodeConfig(config: SavedConfig) {
+  return 'data:text/plain;base64,' + utf8ToBase64(JSON.stringify(config));
 }
 
 // Effectively disables hyphenation
@@ -58,7 +57,7 @@ self.onmessage = ({ data }: MessageEvent<PdfWorkerRequest>) => {
   const instance = pdf(document, {
     attachments: [
       {
-        src: encodeConfig(pickConfigFields(data)),
+        src: encodeConfig({ version: CONFIG_CURRENT_VERSION, language, ...pickConfigFields(data) }),
         options: {
           name: CONFIG_FILE,
           type: 'application/json',
