@@ -1,6 +1,5 @@
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
-import i18nextLoader from 'vite-plugin-i18next-loader';
 
 const reactPlugin = () => react({ exclude: [/\/node_modules\//, /\/src\/pdf\//, /\/src\/worker\//] });
 
@@ -15,12 +14,12 @@ export default defineConfig({
       },
     },
   },
-  plugins: [i18nextLoader({ paths: ['./src/locales'], namespaceResolution: 'basename' }), reactPlugin()],
+  plugins: [reactPlugin()],
   resolve: {
     tsconfigPaths: true,
   },
   worker: {
     format: 'es',
-    plugins: () => [i18nextLoader({ paths: ['./src/locales'], namespaceResolution: 'basename' }), reactPlugin()],
+    plugins: () => [reactPlugin()],
   },
 });

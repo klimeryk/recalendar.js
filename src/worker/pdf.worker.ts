@@ -1,10 +1,9 @@
-import resources from 'virtual:i18next-loader';
 import i18n, { changeLanguage } from 'i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import React from 'react';
 import { initReactI18next } from 'react-i18next';
 
-import { getFullySupportedLocales, handleLanguageChange, i18nConfiguration } from '~/config/i18n';
+import { handleLanguageChange, i18nConfiguration } from '~/config/i18n';
 import { utf8ToBase64 } from '~/lib/base64';
 import { encryptPdf } from '~/lib/encryption';
 import { Font, pdf } from '~/lib/pdf';
@@ -19,11 +18,9 @@ i18n
   .use(initReactI18next)
   .init({
     ...i18nConfiguration(['pdf', 'config']),
-    preload: getFullySupportedLocales(),
     react: {
       useSuspense: false,
     },
-    resources,
   });
 
 function encodeConfig(config: SavedConfig) {
