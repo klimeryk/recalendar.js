@@ -76,46 +76,39 @@ class Configuration extends React.PureComponent<ConfigurationProps, Configuratio
     ...pickConfigFields(this.props.initialState),
   };
 
-  pdfGenerator: ReturnType<typeof createPdfGenerator>;
-  listHandlers: { [F in ListField]: ListHandlers<ConfigFields[F][number]> };
-  dayItineraryHandlers: DayItineraryHandlers[];
-  toggleHandlers: Record<ToggleField, ToggleHandler>;
+  pdfGenerator = createPdfGenerator();
 
-  constructor(props: ConfigurationProps) {
-    super(props);
+  listHandlers: { [F in ListField]: ListHandlers<ConfigFields[F][number]> } = {
+    habits: this.createListHandlers<ListItem>((update) => this.setState((prev) => ({ habits: update(prev.habits) }))),
+    todos: this.createListHandlers<ListItem>((update) => this.setState((prev) => ({ todos: update(prev.todos) }))),
+    yearNotesItinerary: this.createListHandlers<ItineraryItem>((update) =>
+      this.setState((prev) => ({ yearNotesItinerary: update(prev.yearNotesItinerary) })),
+    ),
+    monthItinerary: this.createListHandlers<ItineraryItem>((update) =>
+      this.setState((prev) => ({ monthItinerary: update(prev.monthItinerary) })),
+    ),
+    weekRetrospectiveItinerary: this.createListHandlers<ItineraryItem>((update) =>
+      this.setState((prev) => ({ weekRetrospectiveItinerary: update(prev.weekRetrospectiveItinerary) })),
+    ),
+    specialDates: this.createListHandlers<SpecialDate>((update) =>
+      this.setState((prev) => ({ specialDates: update(prev.specialDates) })),
+    ),
+  };
 
-    this.pdfGenerator = createPdfGenerator();
+  dayItineraryHandlers: DayItineraryHandlers[] = [...Array(7).keys()].map((index) => ({
+    ...this.createListHandlers<ItineraryItem>((update) =>
+      this.updateDayItinerary(index, (day) => ({ ...day, items: update(day.items) })),
+    ),
+    onCopy: () => this.copyDayItinerary(index),
+    onToggle: (isEnabled) => this.updateDayItinerary(index, (day) => ({ ...day, isEnabled })),
+  }));
 
-    this.listHandlers = {
-      habits: this.createListHandlers<ListItem>((update) => this.setState((prev) => ({ habits: update(prev.habits) }))),
-      todos: this.createListHandlers<ListItem>((update) => this.setState((prev) => ({ todos: update(prev.todos) }))),
-      yearNotesItinerary: this.createListHandlers<ItineraryItem>((update) =>
-        this.setState((prev) => ({ yearNotesItinerary: update(prev.yearNotesItinerary) })),
-      ),
-      monthItinerary: this.createListHandlers<ItineraryItem>((update) =>
-        this.setState((prev) => ({ monthItinerary: update(prev.monthItinerary) })),
-      ),
-      weekRetrospectiveItinerary: this.createListHandlers<ItineraryItem>((update) =>
-        this.setState((prev) => ({ weekRetrospectiveItinerary: update(prev.weekRetrospectiveItinerary) })),
-      ),
-      specialDates: this.createListHandlers<SpecialDate>((update) =>
-        this.setState((prev) => ({ specialDates: update(prev.specialDates) })),
-      ),
-    };
-    this.dayItineraryHandlers = [...Array(7).keys()].map((index) => ({
-      ...this.createListHandlers<ItineraryItem>((update) =>
-        this.updateDayItinerary(index, (day) => ({ ...day, items: update(day.items) })),
-      ),
-      onCopy: () => this.copyDayItinerary(index),
-      onToggle: (isEnabled) => this.updateDayItinerary(index, (day) => ({ ...day, isEnabled })),
-    }));
-    this.toggleHandlers = {
-      isYearNotesEnabled: (isYearNotesEnabled) => this.setState({ isYearNotesEnabled }),
-      isMonthOverviewEnabled: (isMonthOverviewEnabled) => this.setState({ isMonthOverviewEnabled }),
-      isWeekOverviewEnabled: (isWeekOverviewEnabled) => this.setState({ isWeekOverviewEnabled }),
-      isWeekRetrospectiveEnabled: (isWeekRetrospectiveEnabled) => this.setState({ isWeekRetrospectiveEnabled }),
-    };
-  }
+  toggleHandlers: Record<ToggleField, ToggleHandler> = {
+    isYearNotesEnabled: (isYearNotesEnabled) => this.setState({ isYearNotesEnabled }),
+    isMonthOverviewEnabled: (isMonthOverviewEnabled) => this.setState({ isMonthOverviewEnabled }),
+    isWeekOverviewEnabled: (isWeekOverviewEnabled) => this.setState({ isWeekOverviewEnabled }),
+    isWeekRetrospectiveEnabled: (isWeekRetrospectiveEnabled) => this.setState({ isWeekRetrospectiveEnabled }),
+  };
 
   componentDidMount() {
     i18n.on('languageChanged', this.handleLanguageChange);

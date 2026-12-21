@@ -5,14 +5,13 @@ import { type WithTranslation, withTranslation } from 'react-i18next';
 
 import { getWeekendDays } from '~/lib/date';
 import { getPageSizeInPoints } from '~/lib/device-utils';
-import { getHorizontalSidebarOffset } from '~/lib/sidebar-utils';
 import Itinerary from '~/pdf/components/itinerary';
 import MiniCalendar, { HIGHLIGHT_NONE } from '~/pdf/components/mini-calendar';
 import type { ListItem, PdfConfig } from '~/pdf/config';
 import { dayPageLink, monthOverviewLink } from '~/pdf/lib/links';
 import { defineStyles, pageStyle, type Style } from '~/pdf/styles';
 import type { PdfPageProps } from '~/pdf/types';
-import { splitItemsByPages } from '~/pdf/utils';
+import { getAvailableWidth, splitItemsByPages } from '~/pdf/utils';
 
 const DAYS_IN_LONGEST_MONTH = 31;
 const MAX_HABIT_SQUARE_WIDTH = 13;
@@ -23,8 +22,7 @@ const MAX_HABIT_COLUMN_WIDTH = 150;
 type MonthOverviewPageProps = WithTranslation<'pdf'> & PdfPageProps;
 
 function createStyles(config: PdfConfig) {
-  const [pageWidth] = getPageSizeInPoints(config);
-  const availableWidth = pageWidth - getHorizontalSidebarOffset(config);
+  const availableWidth = getAvailableWidth(config);
   const habitSquareWidth = Math.max(
     MIN_HABIT_SQUARE_WIDTH,
     Math.min(MAX_HABIT_SQUARE_WIDTH, Math.floor((availableWidth - MIN_HABIT_COLUMN_WIDTH) / DAYS_IN_LONGEST_MONTH)),

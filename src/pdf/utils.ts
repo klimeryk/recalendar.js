@@ -1,5 +1,7 @@
 import dayjs, { type Dayjs } from 'dayjs/esm';
+import { getPageSizeInPoints } from '~/lib/device-utils';
 import { ITINERARY_NEW_PAGE, type ItineraryItem } from '~/lib/itinerary-utils';
+import { getHorizontalSidebarOffset } from '~/lib/sidebar-utils';
 import type { PdfConfig } from '~/pdf/config';
 
 interface CalendarRange {
@@ -22,6 +24,11 @@ export function splitItemsByPages(items: ItineraryItem[]) {
   }
 
   return pages;
+}
+
+export function getAvailableWidth(config: PdfConfig) {
+  const [pageWidth] = getPageSizeInPoints(config);
+  return pageWidth - getHorizontalSidebarOffset(config);
 }
 
 export function getCalendarStartDate({ year, month }: { year: number; month: number }) {

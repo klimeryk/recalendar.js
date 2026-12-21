@@ -3,11 +3,11 @@ import type { Dayjs } from 'dayjs/esm';
 import React from 'react';
 
 import { getPageSizeInPoints } from '~/lib/device-utils';
-import { getHorizontalSidebarOffset } from '~/lib/sidebar-utils';
 import MiniCalendar, { HIGHLIGHT_NONE, MINI_CALENDAR_WIDTH } from '~/pdf/components/mini-calendar';
 import type { PdfConfig } from '~/pdf/config';
 import { yearNotesLink, yearOverviewLink } from '~/pdf/lib/links';
 import { type Style, sidebarPadding } from '~/pdf/styles';
+import { getAvailableWidth } from '~/pdf/utils';
 
 const PAGE_VERTICAL_MARGIN = 5;
 const ROW_GAP = 1;
@@ -18,7 +18,8 @@ interface YearOverviewPageProps {
   startDate: Dayjs;
 }
 
-function createStyles(config: PdfConfig, calendarMargin: number) {
+function createStyles(config: PdfConfig, columns: number) {
+  const calendarMargin = (getAvailableWidth(config) - columns * MINI_CALENDAR_WIDTH) / (columns * 2);
   const { paddingTop, paddingBottom, ...horizontalPadding } = sidebarPadding(config);
   return StyleSheet.create({
     page: {
@@ -61,20 +62,8 @@ function createStyles(config: PdfConfig, calendarMargin: number) {
 }
 
 class YearOverviewPage extends React.Component<YearOverviewPageProps> {
-  columns: number;
-  styles: ReturnType<typeof createStyles>;
-
-  constructor(props: YearOverviewPageProps) {
-    super(props);
-
-    const { config } = props;
-    const [pageWidth] = getPageSizeInPoints(config);
-    const availableWidth = pageWidth - getHorizontalSidebarOffset(config);
-    this.columns = Math.max(1, Math.floor(availableWidth / MINI_CALENDAR_WIDTH));
-    const calendarMargin = (availableWidth - this.columns * MINI_CALENDAR_WIDTH) / (this.columns * 2);
-
-    this.styles = createStyles(config, calendarMargin);
-  }
+  columns = Math.max(1, Math.floor(getAvailableWidth(this.props.config) / MINI_CALENDAR_WIDTH));
+  styles = createStyles(this.props.config, this.columns);
 
   renderCalendars() {
     const { startDate, endDate, config } = this.props;
