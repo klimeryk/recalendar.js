@@ -40,7 +40,7 @@ Font.registerEmojiSource({
   url: 'https://cdn.jsdelivr.net/gh/jdecked/twemoji@latest/assets/72x72/',
 });
 
-self.onmessage = ({ data }: MessageEvent<PdfWorkerRequest>) => {
+async function renderPdf(data: PdfWorkerRequest) {
   const config = createPdfConfig(pickConfigFields(data));
 
   const { firstDayOfWeek, language, isPreview, password, isPasswordEnabledInPreview } = data;
@@ -63,9 +63,17 @@ self.onmessage = ({ data }: MessageEvent<PdfWorkerRequest>) => {
       },
     ],
   });
-  instance.toBlob().then(async (blob) => {
-    instance.updateContainer(null);
-    const response: PdfWorkerResponse = { blob: userPassword ? await encryptPdf(blob, userPassword) : blob };
-    self.postMessage(response);
-  });
+  const blob = await instance.toBlob();
+  instance.updateContainer(null);
+  return userPassword ? encryptPdf(blob, userPassword) : blob;
+}
+
+function postResponse(response: PdfWorkerResponse) {
+  self.postMessage(response);
+}
+
+self.onmessage = ({ data }: MessageEvent<PdfWorkerRequest>) => {
+  renderPdf(data)
+    .then((blob) => postResponse({ blob }))
+    .catch((error: unknown) => postResponse({ error: String(error) }));
 };

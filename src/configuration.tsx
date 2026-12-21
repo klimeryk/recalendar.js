@@ -283,20 +283,24 @@ class Configuration extends React.PureComponent<ConfigurationProps, Configuratio
     event.preventDefault();
     this.setState({ isGeneratingPreview: true });
 
-    const { blob, duration } = await this.pdfGenerator.generate(this.getWorkerMessage(true));
-    this.setState({
-      blobUrl: URL.createObjectURL(blob),
-      isGeneratingPreview: false,
-      lastPreviewTime: duration,
-    });
+    try {
+      const { blob, duration } = await this.pdfGenerator.generate(this.getWorkerMessage(true));
+      this.setState({ blobUrl: URL.createObjectURL(blob), lastPreviewTime: duration });
+    } finally {
+      this.setState({ isGeneratingPreview: false });
+    }
   };
 
   handleDownload = async () => {
     this.setState({ isGeneratingPdf: true });
 
-    const { blob, duration } = await this.pdfGenerator.generate(this.getWorkerMessage(false));
-    this.setState({ isGeneratingPdf: false, lastFullTime: duration });
-    downloadBlob(blob, 'recalendar.pdf');
+    try {
+      const { blob, duration } = await this.pdfGenerator.generate(this.getWorkerMessage(false));
+      this.setState({ lastFullTime: duration });
+      downloadBlob(blob, 'recalendar.pdf');
+    } finally {
+      this.setState({ isGeneratingPdf: false });
+    }
   };
 
   renderConfigurationForm() {

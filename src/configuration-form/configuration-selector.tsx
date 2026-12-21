@@ -197,7 +197,7 @@ class ConfigurationSelector extends React.PureComponent<ConfigurationSelectorPro
 
   handleFileLoad = (event: ProgressEvent<FileReader>) => {
     this.pendingFileData = event.target?.result as ArrayBuffer;
-    this.loadConfig();
+    this.loadConfig().catch(() => this.setState({ status: STATUS_ERROR }));
   };
 
   handlePasswordChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -206,7 +206,7 @@ class ConfigurationSelector extends React.PureComponent<ConfigurationSelectorPro
 
   handleUnlock = () => {
     this.setState({ status: STATUS_LOADING });
-    this.loadConfig(this.state.password);
+    this.loadConfig(this.state.password).catch(() => this.setState({ status: STATUS_ERROR }));
   };
 
   handlePasswordKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
