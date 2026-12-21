@@ -3,11 +3,11 @@ import { arrayMove } from '@dnd-kit/sortable';
 
 import { byId, type Identified, type WithOptionalId, wrapWithId } from '~/lib/id-utils';
 
-export function addItem<T extends Identified>(items: T[], item: WithOptionalId<T>): T[] {
-  return [...items, wrapWithId<T>(item)];
+export function addItem<T extends Identified>(items: T[], item: WithOptionalId<T>) {
+  return [...items, wrapWithId(item)];
 }
 
-export function updateItem<T extends Identified>(items: T[], id: string, changes: Partial<Omit<T, 'id'>>): T[] {
+export function updateItem<T extends Identified>(items: T[], id: string, changes: Partial<Omit<T, 'id'>>) {
   const index = items.findIndex(byId(id));
   const item = items[index];
   if (!item) {
@@ -17,7 +17,7 @@ export function updateItem<T extends Identified>(items: T[], id: string, changes
   return items.with(index, { ...item, ...changes });
 }
 
-export function removeItem<T extends Identified>(items: T[], id: string): T[] {
+export function removeItem<T extends Identified>(items: T[], id: string) {
   const index = items.findIndex(byId(id));
   if (index === -1) {
     return items;
@@ -26,7 +26,7 @@ export function removeItem<T extends Identified>(items: T[], id: string): T[] {
   return items.toSpliced(index, 1);
 }
 
-export function moveItem<T extends Identified>(items: T[], oldId: UniqueIdentifier, newId: UniqueIdentifier): T[] {
+export function moveItem<T extends Identified>(items: T[], oldId: UniqueIdentifier, newId: UniqueIdentifier) {
   const oldIndex = items.findIndex(byId(oldId));
   const newIndex = items.findIndex(byId(newId));
   if (oldIndex === -1 || newIndex === -1) {
@@ -36,6 +36,6 @@ export function moveItem<T extends Identified>(items: T[], oldId: UniqueIdentifi
   return arrayMove(items, oldIndex, newIndex);
 }
 
-export function cloneItems<T extends Identified>(items: T[]): T[] {
-  return items.map(({ id, ...item }) => wrapWithId<T>(item));
+export function cloneItems<T extends Identified>(items: T[]) {
+  return items.map(({ id, ...item }) => wrapWithId(item));
 }
