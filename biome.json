@@ -41,11 +41,24 @@
           }
         }
       },
+      "nursery": {
+        "noFloatingPromises": "error",
+        "noMisleadingReturnType": "error",
+        "noMisusedPromises": "error",
+        "noUselessTypeAssertion": "error",
+        "useExhaustiveSwitchCases": "error"
+      },
       "style": {
+        "noExportedImports": "error",
+        "noInferrableTypes": "error",
         "useBlockStatements": "error",
+        "useConsistentArrayType": "error",
+        "useConsistentMethodSignatures": "error",
+        "useConsistentTypeDefinitions": "error",
         "useTemplate": "off"
       },
       "suspicious": {
+        "noEvolvingTypes": "error",
         "noUnknownAtRules": {
           "level": "error",
           "options": {
