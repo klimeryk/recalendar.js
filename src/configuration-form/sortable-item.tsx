@@ -8,10 +8,7 @@ import type { ListItem } from '~/pdf/config';
 import DragHandle, { useSortableRow } from './drag-handle';
 import type { ListHandlers } from './types';
 
-interface SortableItemProps extends Pick<ListHandlers<ListItem>, 'onChange' | 'onRemove'> {
-  id: string;
-  value: string;
-}
+type SortableItemProps = ListItem & Pick<ListHandlers<ListItem>, 'onChange' | 'onRemove'>;
 
 function SortableItem({ id, value, onChange, onRemove }: SortableItemProps) {
   const { t } = useTranslation('app');

@@ -20,8 +20,8 @@ interface Container {
 
 declare module '@react-pdf/renderer' {
   function createRenderer(options: { onChange?: () => void }): {
-    createContainer(container: Container): unknown;
-    updateContainer(element: ReactElement | null, mountNode: unknown, parentComponent: null): void;
+    createContainer: (container: Container) => unknown;
+    updateContainer: (element: ReactElement | null, mountNode: unknown, parentComponent: null) => void;
   };
 }
 

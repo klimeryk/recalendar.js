@@ -199,7 +199,7 @@ class MonthOverviewPage extends React.Component<MonthOverviewPageProps> {
     const weekendDays = getWeekendDays(config.weekendDays, config.firstDayOfWeek);
     let currentDate = this.props.date.startOf('month');
     const endOfMonth = this.props.date.endOf('month');
-    const squares = [];
+    const squares: React.ReactElement[] = [];
     while (currentDate.isBefore(endOfMonth)) {
       const styles: Style[] = [this.styles.habitSquare];
       if (weekendDays.includes(currentDate.day())) {

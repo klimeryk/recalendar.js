@@ -4,10 +4,9 @@ import React from 'react';
 
 import { normalizePrefix } from '~/lib/itinerary-prefixes';
 import { ITINERARY_ITEM, ITINERARY_LINES, type ItineraryItem } from '~/lib/itinerary-utils';
-import { getLineStroke } from '~/lib/line-styles';
+import { DEFAULT_LINE_HEIGHT_PIXELS, getLineStroke } from '~/lib/line-styles';
 import LineRule from '~/pdf/components/line-rule';
 import PrefixIcon from '~/pdf/components/prefix-icon';
-import { DEFAULT_LINE_HEIGHT_PIXELS } from '~/pdf/config';
 import type { Style } from '~/pdf/styles';
 import type { PdfPageProps } from '~/pdf/types';
 

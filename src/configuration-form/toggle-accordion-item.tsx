@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Accordion from 'react-bootstrap/Accordion';
 import Badge from 'react-bootstrap/Badge';
 import Stack from 'react-bootstrap/Stack';
@@ -7,7 +8,7 @@ import { type WithTranslation, withTranslation } from 'react-i18next';
 import type { ToggleHandler } from './types';
 
 export interface ToggleAccordionItemProps extends WithTranslation {
-  children: React.ReactNode;
+  children: ReactNode;
   id: string;
   onToggle: ToggleHandler;
   title: string;

@@ -1,12 +1,13 @@
 import dayjs from 'dayjs/esm';
 
+import type { Identified } from '~/lib/id-utils';
+
 export const HOLIDAY_DAY_TYPE = 'holiday';
 export const EVENT_DAY_TYPE = 'event';
 
 export type SpecialDateType = typeof HOLIDAY_DAY_TYPE | typeof EVENT_DAY_TYPE;
 
-export interface SpecialDate {
-  id: string;
+export interface SpecialDate extends Identified {
   date: string;
   value: string;
   type: SpecialDateType;
@@ -34,7 +35,7 @@ export function getDedupeKey({ date, holidayName, value }: { date: string; holid
 export function getSpannedYears({ year, month, monthCount }: { year: number; month: number; monthCount: number }) {
   const firstDay = dayjs({ year, month, day: 1 }).startOf('week');
   const lastDay = dayjs({ year, month, day: 1 }).add(monthCount, 'months').subtract(1, 'day');
-  const years = [];
+  const years: number[] = [];
   for (let current = firstDay.year(); current <= lastDay.year(); current++) {
     years.push(current);
   }

@@ -4,13 +4,13 @@ import React from 'react';
 import type { LineMarks, LineRuleSegment, LineStroke } from '~/lib/line-styles';
 
 interface Painter {
-  strokeColor(color: string): Painter;
-  lineWidth(width: number): Painter;
-  lineCap(lineCap: string): Painter;
-  dash(dash: number[]): Painter;
-  moveTo(x: number, y: number): Painter;
-  lineTo(x: number, y: number): Painter;
-  stroke(): Painter;
+  strokeColor: (color: string) => Painter;
+  lineWidth: (width: number) => Painter;
+  lineCap: (lineCap: string) => Painter;
+  dash: (dash: number[]) => Painter;
+  moveTo: (x: number, y: number) => Painter;
+  lineTo: (x: number, y: number) => Painter;
+  stroke: () => Painter;
 }
 
 interface LineRuleProps {

@@ -1,4 +1,4 @@
-import type { WithOptionalId } from '~/lib/id-utils';
+import type { Identified, WithOptionalId } from '~/lib/id-utils';
 import { ITINERARY_NO_PREFIX } from '~/lib/itinerary-prefixes';
 
 export const ITINERARY_ITEM = 'item';
@@ -7,8 +7,7 @@ export const ITINERARY_NEW_PAGE = 'new_page';
 
 export type ItineraryType = typeof ITINERARY_ITEM | typeof ITINERARY_LINES | typeof ITINERARY_NEW_PAGE;
 
-export interface ItineraryItem {
-  id: string;
+export interface ItineraryItem extends Identified {
   type: ItineraryType;
   value: string | number;
   prefix?: string;

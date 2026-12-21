@@ -47,15 +47,18 @@ export interface LineStroke {
   marks?: LineMarks;
 }
 
+function toFiniteNumber(value: unknown, fallback: number) {
+  const number = Number(value);
+  return Number.isFinite(number) ? number : fallback;
+}
+
 function toPositiveNumber(value: unknown, fallback: number) {
   const number = Number(value);
   return Number.isFinite(number) && number > 0 ? number : fallback;
 }
 
 function toGray(lineOpacity: number) {
-  const opacity = Number.isFinite(Number(lineOpacity))
-    ? Math.min(Math.max(Number(lineOpacity), 0), 100)
-    : DEFAULT_LINE_OPACITY;
+  const opacity = Math.min(Math.max(lineOpacity, 0), 100);
   const channel = Math.round(255 * (1 - opacity / 100))
     .toString(16)
     .padStart(2, '0');
@@ -86,7 +89,7 @@ export function getLineStroke({
   lineOpacity,
 }: LineStyleSettings): LineStroke | null {
   const style = normalizeLineStyle(lineStyle);
-  const opacity = Number.isFinite(Number(lineOpacity)) ? Number(lineOpacity) : DEFAULT_LINE_OPACITY;
+  const opacity = toFiniteNumber(lineOpacity, DEFAULT_LINE_OPACITY);
   if (style === BLANK || opacity <= 0) {
     return null;
   }

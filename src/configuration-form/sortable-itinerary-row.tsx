@@ -11,24 +11,13 @@ import { Trans, useTranslation } from 'react-i18next';
 
 import PrefixIcon from '~/components/prefix-icon';
 import { ITINERARY_PREFIXES, type ItineraryPrefix, normalizePrefix } from '~/lib/itinerary-prefixes';
-import {
-  ITINERARY_ITEM,
-  ITINERARY_LINES,
-  ITINERARY_NEW_PAGE,
-  type ItineraryItem,
-  type ItineraryType,
-} from '~/lib/itinerary-utils';
+import { ITINERARY_ITEM, ITINERARY_LINES, ITINERARY_NEW_PAGE, type ItineraryItem } from '~/lib/itinerary-utils';
 import DragHandle, { useSortableRow } from './drag-handle';
 import type { ListHandlers } from './types';
 
 const DATE_FORMATS_URL = 'https://day.js.org/docs/en/display/format#list-of-all-available-formats';
 
-interface SortableItineraryRowProps extends Pick<ListHandlers<ItineraryItem>, 'onChange' | 'onRemove'> {
-  id: string;
-  prefix?: string;
-  type: ItineraryType;
-  value: string | number;
-}
+type SortableItineraryRowProps = ItineraryItem & Pick<ListHandlers<ItineraryItem>, 'onChange' | 'onRemove'>;
 
 function SortableItineraryRow({
   id,

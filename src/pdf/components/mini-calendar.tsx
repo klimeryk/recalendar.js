@@ -192,7 +192,7 @@ class MiniCalendar extends React.Component<MiniCalendarProps> {
   renderMonth() {
     let currentWeek = this.props.date.startOf('month').startOf('week');
     const endDate = this.props.date.endOf('month');
-    const weekRows = [];
+    const weekRows: React.ReactElement[] = [];
     while (currentWeek.isBefore(endDate)) {
       weekRows.push(this.renderWeek(currentWeek));
       currentWeek = currentWeek.add(1, 'week');

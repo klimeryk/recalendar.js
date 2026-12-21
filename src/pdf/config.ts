@@ -16,8 +16,7 @@ import { SIDEBAR_LEFT, type SidebarSettings } from '~/lib/sidebar-utils';
 import { EVENT_DAY_TYPE, HOLIDAY_DAY_TYPE, type SpecialDate } from '~/lib/special-dates-utils';
 import { LATO } from '~/pdf/lib/fonts';
 
-export interface ListItem {
-  id: string;
+export interface ListItem extends Identified {
   value: string;
 }
 
@@ -109,8 +108,6 @@ const CONFIG_FIELDS = Object.keys({
   lineSpacingPixels: true,
   lineOpacity: true,
 } satisfies Record<keyof ConfigFields, true>) as (keyof ConfigFields)[];
-
-export { DEFAULT_LINE_HEIGHT_PIXELS };
 
 export const CONFIG_FILE = 'config.json';
 export const CONFIG_VERSION_1 = 'v1';
